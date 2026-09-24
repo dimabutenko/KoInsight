@@ -1,5 +1,6 @@
 import { ReadingStatus } from '@koinsight/common/types/book';
 import { NextFunction, Request, Response, Router } from 'express';
+import { bookNotesRouter } from '../book-notes/book-notes-router';
 import { BooksRepository } from './books-repository';
 import { BooksService } from './books-service';
 import { coversRouter } from './covers/covers-router';
@@ -10,6 +11,7 @@ const router = Router();
 const READING_STATUSES: ReadingStatus[] = ['reading', 'read'];
 
 router.use('/:bookId/cover', coversRouter);
+router.use('/:bookId/notes', bookNotesRouter);
 
 /**
  * Get all books with attached entity data
