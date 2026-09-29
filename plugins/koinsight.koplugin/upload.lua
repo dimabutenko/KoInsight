@@ -50,14 +50,18 @@ function send_device_data(server_url, silent)
   }
   body = JSON.encode(body)
 
-  local ok, response = callApi("POST", url, get_headers(body), body)
+  local ok, response = callApi("POST", url, get_headers(body), body, nil, silent)
 
   if ok ~= true and not silent then
     render_response_message(response, "Error:", "Unable to register device.")
   end
 end
 
-function send_statistics_data(server_url, silent)
+-- quiet hides the request errors too; by default it follows silent
+function send_statistics_data(server_url, silent, quiet)
+  if quiet == nil then
+    quiet = silent
+  end
   local url = server_url .. API_UPLOAD_LOCATION
 
   -- Get annotations from currently opened book
@@ -81,7 +85,7 @@ function send_statistics_data(server_url, silent)
 
   body = JSON.encode(body)
 
-  local ok, response = callApi("POST", url, get_headers(body), body)
+  local ok, response = callApi("POST", url, get_headers(body), body, nil, quiet)
 
   if not silent then
     if ok then
@@ -138,7 +142,8 @@ function send_book_annotations(server_url, book_md5, annotations, total_pages, b
   }
 
   body = JSON.encode(body)
-  return callApi("POST", url, get_headers(body), body)
+  -- Quiet: one popup per book would pile up, the sync summary counts the failures
+  return callApi("POST", url, get_headers(body), body, nil, true)
 end
 
 -- Bulk sync all books with annotations
@@ -264,7 +269,8 @@ function KoInsightUpload.syncAllBooks(server_url, progress_callback)
 
   -- First, sync all statistics data from the database
   -- This includes all reading progress (page_stat_data) and book metadata
-  send_statistics_data(server_url, true) -- silent
+  -- No success popup in the middle of the sync, but a failure is reported
+  send_statistics_data(server_url, true, false)
 
   -- Then, sync all annotations for all books
   bulk_sync_all_books(server_url, progress_callback)

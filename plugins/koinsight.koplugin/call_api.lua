@@ -15,32 +15,73 @@ function response_not_valid(content)
   }))
 end
 
+-- Right after Wi-Fi is switched on (aggressive sync on suspend), NetworkMgr can
+-- report "connected" before the device has a route, so the first request fails
+-- at once with one of these. They mean the request never left the device, so it
+-- is safe to repeat. A timeout is deliberately not listed: the server may
+-- already be processing that request.
+local NOT_YET_ONLINE_ERRORS = {
+  "Network is unreachable",
+  "No route to host",
+  "host or service not provided",
+  "temporary failure in name resolution",
+}
+local NETWORK_ATTEMPTS = 3
+local NETWORK_RETRY_DELAY_S = 1
+
+local function is_not_yet_online(err)
+  if type(err) ~= "string" then
+    return false
+  end
+  for _, pattern in ipairs(NOT_YET_ONLINE_ERRORS) do
+    if err:find(pattern, 1, true) then
+      return true
+    end
+  end
+  return false
+end
+
 return function(method, url, headers, body, filepath, quiet)
   quiet = quiet or false
 
-  local sink = {}
-  local request = {
-    method = method,
-  }
+  local sink, code, resp_headers, status
 
-  request.url = url
-  request.headers = headers or {}
+  for attempt = 1, NETWORK_ATTEMPTS do
+    -- A request consumes its sink and source, so each attempt needs new ones
+    sink = {}
+    local request = {
+      method = method,
+      url = url,
+      headers = headers or {},
+      sink = ltn12.sink.table(sink),
+    }
 
-  request.sink = ltn12.sink.table(sink)
-  socketutil:set_timeout(socketutil.LARGE_BLOCK_TIMEOUT, socketutil.LARGE_TOTAL_TIMEOUT)
+    if body ~= nil then
+      request.source = ltn12.source.string(body)
+    end
 
-  if body ~= nil then
-    request.source = ltn12.source.string(body)
+    logger.dbg("[KoInsight] callApi:", request.method, request.url)
+
+    socketutil:set_timeout(socketutil.LARGE_BLOCK_TIMEOUT, socketutil.LARGE_TOTAL_TIMEOUT)
+    code, resp_headers, status = socket.skip(1, http.request(request))
+    socketutil:reset_timeout()
+
+    if resp_headers ~= nil or attempt == NETWORK_ATTEMPTS or not is_not_yet_online(code) then
+      break
+    end
+
+    logger.warn("[KoInsight] callApi: network not ready, retrying:", tostring(code))
+    socket.sleep(NETWORK_RETRY_DELAY_S)
   end
-
-  logger.dbg("[KoInsight] callApi:", request.method, request.url)
-
-  local code, resp_headers, status = socket.skip(1, http.request(request))
-  socketutil:reset_timeout()
 
   -- Raise error if network is unavailable
   if resp_headers == nil then
     logger.err("[KoInsight] callApi: network error", status or code)
+    if not quiet then
+      UIManager:show(InfoMessage:new({
+        text = _("Could not reach the KoInsight server. Check the server URL and your network."),
+      }))
+    end
     return false, "network_error"
   end
 
