@@ -6,8 +6,13 @@ const OPEN_LIBRARY_COVERS_API = 'https://covers.openlibrary.org';
 
 export class OpenLibraryService {
   static async fetchCover(coverId: string, size: 'S' | 'M' | 'L' = 'M') {
-    const url = `${OPEN_LIBRARY_COVERS_API}/b/id/${coverId}-${size}.jpg`;
-    return fetch(url).then((response) => response.arrayBuffer());
+    // Without `default=false` a missing cover is a blank image instead of an error.
+    const url = `${OPEN_LIBRARY_COVERS_API}/b/id/${coverId}-${size}.jpg?default=false`;
+    const response = await fetch(url);
+    if (!response.ok) {
+      throw new Error(`Cover download failed with status ${response.status}`);
+    }
+    return response.arrayBuffer();
   }
 
   static async queryCovers(searchTerm: string, limit: number = 3) {

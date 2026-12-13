@@ -27,7 +27,6 @@ export function BookUploadCover({ book, showTitle = true, onChange }: BookUpload
     });
     setMessage('Cover updated');
     onChange?.();
-    close();
   };
 
   const handleUpload = async (event: FormEvent<HTMLFormElement>) => {

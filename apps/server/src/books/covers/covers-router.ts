@@ -48,11 +48,6 @@ const upload = multer({
 router.post(
   '/',
   getBookById,
-  async (req: Request, _res: Response, next: NextFunction) => {
-    console.debug('Deleting existing cover for book', req.book!.md5);
-    await CoversService.deleteExisting(req.book!);
-    next();
-  },
   upload.single('file'),
   async (req: Request, res: Response, next: NextFunction) => {
     const book = req.book!;

@@ -1,5 +1,5 @@
 import { Book } from '@koinsight/common/types';
-import { existsSync, mkdirSync, promises, rename, rmSync } from 'fs';
+import { existsSync, mkdirSync, promises, rmSync } from 'fs';
 import path from 'path';
 import { appConfig } from '../../config';
 
@@ -68,6 +68,8 @@ export class CoversService {
     const extension = path.extname(file.originalname) || '';
     const newFilename = `${book.md5}${extension}`;
     const newPath = path.join(path.dirname(file.path), newFilename);
-    await rename(file.path, newPath, () => {});
+    // Only now: a rejected or broken upload must leave the old cover in place.
+    await this.deleteExisting(book);
+    await promises.rename(file.path, newPath);
   }
 }

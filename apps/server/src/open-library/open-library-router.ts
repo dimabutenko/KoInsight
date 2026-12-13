@@ -43,8 +43,9 @@ router.get('/cover', async (req: Request, res: Response, next: NextFunction) => 
   }
 
   try {
-    CoversService.deleteExisting(book);
     const cover = await OpenLibraryService.fetchCover(coverId as string, size as 'S' | 'M' | 'L');
+    // Only after the download: a failed one must leave the old cover in place.
+    await CoversService.deleteExisting(book);
     writeFileSync(`${appConfig.coversPath}/${book.md5}.jpg`, Buffer.from(cover));
     res.send({ status: 'Cover updated' });
   } catch {
