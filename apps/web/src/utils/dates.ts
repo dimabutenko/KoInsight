@@ -27,11 +27,12 @@ export function formatSecondsToHumanReadable(seconds: number, hideSeconds = true
     return formatDuration(duration);
   }
 
-  if (!duration.minutes && !duration.hours && !duration.seconds) {
+  // Not by duration fields: a whole number of days has zero hours and minutes
+  if (!seconds) {
     return 'N/A';
   }
 
-  if (!duration.minutes && !duration.hours && duration.seconds && duration.seconds > 0) {
+  if (seconds < 60) {
     return 'Less than a minute';
   }
 
