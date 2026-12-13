@@ -1,5 +1,9 @@
 import express from 'express';
+import { existsSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'fs';
+import path from 'path';
 import request from 'supertest';
+import { appConfig } from '../config';
+import { createBook } from '../db/factories/book-factory';
 import { createDevice } from '../db/factories/device-factory';
 import { fakeKoReaderAnnotation } from '../db/factories/koreader-annotation-factory';
 import { db } from '../knex';
@@ -231,6 +235,88 @@ describe('koplugin-router', () => {
 
       expect(response.status).toBe(400);
       expect(response.body.error).toContain('Unsupported plugin version');
+    });
+  });
+
+  describe('covers', () => {
+    const md5 = 'a'.repeat(32);
+    const otherMd5 = 'b'.repeat(32);
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+    const coverPath = (name: string) => path.join(appConfig.coversPath, name);
+
+    const removeCovers = () =>
+      [md5, otherMd5].forEach((name) =>
+        ['.png', '.jpg'].forEach((extension) =>
+          rmSync(coverPath(name + extension), { force: true })
+        )
+      );
+
+    beforeEach(() => {
+      mkdirSync(appConfig.coversPath, { recursive: true });
+      removeCovers();
+    });
+    afterEach(removeCovers);
+
+    const upload = (name: string, data: Buffer, version = REQUIRED_PLUGIN_VERSION) =>
+      request(app)
+        .post(`/koplugin/covers/${name}?version=${version}`)
+        .set('Content-Type', 'image/png')
+        .send(data);
+
+    const wanted = (md5s: unknown) =>
+      request(app)
+        .post('/koplugin/covers/wanted')
+        .send({ version: REQUIRED_PLUGIN_VERSION, md5s });
+
+    it('asks only for known books without a cover', async () => {
+      await createBook(db, { md5 });
+      await createBook(db, { md5: otherMd5 });
+      writeFileSync(coverPath(`${otherMd5}.jpg`), 'chosen by the user');
+
+      const response = await wanted([md5, otherMd5, 'c'.repeat(32), '../x', 5]);
+
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual({ wanted: [md5] });
+    });
+
+    it('returns 400 without a list of md5s', async () => {
+      expect((await wanted('nope')).status).toBe(400);
+    });
+
+    it('stores a cover with the extension of its content', async () => {
+      await createBook(db, { md5 });
+
+      const response = await upload(md5, png);
+
+      expect(response.status).toBe(200);
+      expect(readFileSync(coverPath(`${md5}.png`))).toEqual(png);
+    });
+
+    it('keeps an existing cover', async () => {
+      await createBook(db, { md5 });
+      writeFileSync(coverPath(`${md5}.jpg`), 'chosen by the user');
+
+      const response = await upload(md5, png);
+
+      expect(response.body).toEqual({ message: 'Cover already exists' });
+      expect(existsSync(coverPath(`${md5}.png`))).toBe(false);
+      expect(readFileSync(coverPath(`${md5}.jpg`), 'utf8')).toBe('chosen by the user');
+    });
+
+    it('refuses what is not an image, an unknown book and an old plugin', async () => {
+      await createBook(db, { md5 });
+
+      expect((await upload(md5, Buffer.from('<svg/>'))).status).toBe(400);
+      expect((await upload('short', png)).status).toBe(400);
+      expect((await upload(otherMd5, png)).status).toBe(404);
+      expect((await upload(md5, png, '0.1.0')).status).toBe(400);
+    });
+
+    it('refuses a cover over the size limit with a JSON error', async () => {
+      const response = await upload(md5, Buffer.alloc(10 * 1024 * 1024 + 1));
+
+      expect(response.status).toBe(413);
+      expect(response.body).toEqual({ error: 'Cover too large' });
     });
   });
 
