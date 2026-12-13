@@ -17,6 +17,8 @@ export function BookStatusBadge({ status, ...props }: BookStatusBadgeProps): JSX
   return (
     <Badge
       variant="light"
+      // Mantine truncates a badge in a narrow table column.
+      miw="max-content"
       color={isRead ? 'koinsight' : 'gray'}
       leftSection={isRead ? <IconCircleCheck size={12} /> : <IconBook size={12} />}
       {...props}
