@@ -4,6 +4,7 @@ local InfoMessage = require("ui/widget/infomessage")
 local JSON = require("json")
 local KoInsightDbReader = require("db_reader")
 local KoInsightAnnotationReader = require("annotation_reader")
+local KoInsightCoverSync = require("cover_sync")
 local logger = require("logger")
 local mime = require("mime")
 local KoInsightSettings = require("settings")
@@ -16,9 +17,9 @@ local API_DEVICE_LOCATION = "/api/plugin/device"
 
 local KoInsightUpload = {}
 
-function get_headers(body)
+function get_headers(body, content_type)
   local headers = {
-    ["Content-Type"] = "application/json",
+    ["Content-Type"] = content_type or "application/json",
     ["Content-Length"] = tostring(#body),
   }
   local password = KoInsightSettings:new():getPassword()
@@ -93,6 +94,16 @@ function send_statistics_data(server_url, silent, quiet)
     else
       render_response_message(response, "Error:", "Data upload failed.")
     end
+  end
+
+  return ok
+end
+
+-- A cover failure must not stop the rest of the sync
+local function sync_covers(sync, ...)
+  local ok, err = pcall(sync, ...)
+  if not ok then
+    logger.err("[KoInsight] Cover sync failed:", err)
   end
 end
 
@@ -253,7 +264,9 @@ function KoInsightUpload.syncCurrentBook(server_url, silent)
   end
 
   send_device_data(server_url, silent)
-  send_statistics_data(server_url, silent)
+  if send_statistics_data(server_url, silent) then
+    sync_covers(KoInsightCoverSync.syncCurrentBook, server_url, get_headers)
+  end
 end
 
 -- Sync all books (stats + all book annotations)
@@ -270,7 +283,12 @@ function KoInsightUpload.syncAllBooks(server_url, progress_callback)
   -- First, sync all statistics data from the database
   -- This includes all reading progress (page_stat_data) and book metadata
   -- No success popup in the middle of the sync, but a failure is reported
-  send_statistics_data(server_url, true, false)
+  local uploaded = send_statistics_data(server_url, true, false)
+
+  -- After the statistics: the server takes covers only for books it knows
+  if uploaded then
+    sync_covers(KoInsightCoverSync.syncHistory, server_url, get_headers, progress_callback)
+  end
 
   -- Then, sync all annotations for all books
   bulk_sync_all_books(server_url, progress_callback)

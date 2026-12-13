@@ -135,7 +135,15 @@ function koinsight:performFullSync()
     local ok, err = pcall(function()
       KoInsightUpload.syncAllBooks(url, function(progress)
         -- Update progress UI
-        if progress.phase == "syncing" then
+        if progress.phase == "covers" then
+          UIManager:close(progress_info)
+          progress_info = InfoMessage:new({
+            text = string.format(_("Sending covers: %d/%d books"), progress.current, progress.total),
+          })
+          UIManager:show(progress_info)
+          -- Reading a cover takes a while and the screen is not refreshed by itself
+          UIManager:forceRePaint()
+        elseif progress.phase == "syncing" then
           UIManager:close(progress_info)
           progress_info = InfoMessage:new({
             text = string.format(

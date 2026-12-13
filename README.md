@@ -41,7 +41,7 @@ We'd like to thank everyone who has used and supported the project. For those lo
 - 🏠 Fully self-hostable (Docker image available)
 
 # Screenshots
-<p><strong>Note:</strong>As of 2025-10-15 covers are not (yet) automatically displayed, as they are not part of the KOReader-generated database. If you want to see covers, you'll need to add them once per book. The UI offers a search by title and upload of images under the tab 'Cover Selector'.</p>
+<p><strong>Note:</strong> the KOReader plugin sends each book's cover (a custom one if you set it) when you synchronize; on suspend only the cover of the open book. A cover you chose in the web UI is kept. Under 'Cover Selector' you can also search by title or upload an image.</p>
 
 <table>
   <tr>
