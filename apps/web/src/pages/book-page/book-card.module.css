@@ -31,3 +31,12 @@
 .CoverContainer:hover .EditIcon {
   opacity: 1;
 }
+
+.Details {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.Details svg {
+  flex-shrink: 0;
+}

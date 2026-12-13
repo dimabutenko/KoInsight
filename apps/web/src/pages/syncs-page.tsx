@@ -57,7 +57,7 @@ export function SyncsPage() {
 
               <Flex gap="sm" wrap="wrap">
                 {progresses?.map((progress) => (
-                  <Card padding="lg" radius="md" withBorder>
+                  <Card padding="lg" radius="md" maw="100%" withBorder>
                     <Flex direction="column" key={progress.id} gap="xs">
                       <Flex gap="xs" align="center">
                         <Tooltip withArrow label="Username">
@@ -85,7 +85,7 @@ export function SyncsPage() {
                           </>
                         ) : (
                           <>
-                            MD5: <Code>{progress.document}</Code>
+                            MD5: <Code style={{ wordBreak: 'break-all' }}>{progress.document}</Code>
                           </>
                         )}
                       </Flex>
@@ -93,7 +93,7 @@ export function SyncsPage() {
                         <Tooltip withArrow label="Progress">
                           <IconProgress size={18} />
                         </Tooltip>
-                        <Code>{progress.progress}</Code>
+                        <Code style={{ wordBreak: 'break-all' }}>{progress.progress}</Code>
                       </Flex>
                       <Flex gap="xs" align="center">
                         <Tooltip withArrow label="Percentage">

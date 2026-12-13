@@ -11,7 +11,7 @@ import {
   Title,
   Tooltip,
 } from '@mantine/core';
-import { useDisclosure, useMediaQuery } from '@mantine/hooks';
+import { useDisclosure } from '@mantine/hooks';
 import {
   IconBooks,
   IconCalendar,
@@ -22,6 +22,7 @@ import {
 } from '@tabler/icons-react';
 import { JSX, useState } from 'react';
 import { API_URL } from '../../api/api';
+import { useIsMobile } from '../../hooks/use-is-mobile';
 import { formatRelativeDate } from '../../utils/dates';
 import { BookPageCoverSelector } from './components/book-page-cover-selector';
 
@@ -34,7 +35,7 @@ type BookCardProps = {
 };
 
 export function BookCard({ book }: BookCardProps): JSX.Element {
-  const media = useMediaQuery(`(max-width: 62em)`);
+  const media = useIsMobile();
   const [isCoverSelectorOpened, { open: openCoverSelector, close: closeCoverSelector }] =
     useDisclosure(false);
   const [coverVersion, setCoverVersion] = useState(0);
@@ -49,7 +50,7 @@ export function BookCard({ book }: BookCardProps): JSX.Element {
       <Box
         pos="relative"
         className={style.CoverContainer}
-        style={{ cursor: 'pointer' }}
+        style={{ cursor: 'pointer', flexShrink: 0 }}
         onClick={(e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -98,7 +99,7 @@ export function BookCard({ book }: BookCardProps): JSX.Element {
           </Tabs.Panel>
         </Tabs>
       </Modal>
-      <div>
+      <div className={style.Details}>
         <Flex align="center" gap={8} mt={3}>
           <Tooltip label="Author" position="top" withArrow>
             <IconUser stroke={1.5} size={16} />
@@ -106,7 +107,9 @@ export function BookCard({ book }: BookCardProps): JSX.Element {
           <span className={style.Author}>{book.authors ?? 'N/A'}</span>
         </Flex>
 
-        <Title fw="800">{book.title}</Title>
+        <Title fw="800" order={media ? 2 : 1}>
+          {book.title}
+        </Title>
 
         <Flex align="center" gap={8} mt="sm">
           <Tooltip label="Series" position="top" withArrow>

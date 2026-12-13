@@ -71,7 +71,7 @@ export function BookPage(): JSX.Element {
 
       <Tabs value={tabValue} onChange={(value) => setTabValue(value)}>
         <Tabs.List style={{ display: 'flex', justifyContent: 'space-between' }}>
-          <Flex>
+          <Flex wrap="wrap">
             <Tabs.Tab value="calendar" leftSection={<IconCalendar size={16} />}>
               Calendar
             </Tabs.Tab>
@@ -183,9 +183,10 @@ function StatsCard({ book }: { book: BookWithData }): JSX.Element {
   return (
     <Paper
       withBorder
-      px="lg"
+      px={{ base: 'sm', md: 'lg' }}
       py="md"
       radius="md"
+      w={{ base: '100%', md: 'auto' }}
       style={{
         background:
           'linear-gradient(135deg, var(--mantine-color-default) 0%, var(--mantine-color-body) 100%)',
@@ -198,8 +199,9 @@ function StatsCard({ book }: { book: BookWithData }): JSX.Element {
           </Text>
           <BookStatusBadge status={book.status} />
         </Group>
-        <Group align="center" justify="space-between" wrap="nowrap">
-          <Stack align="center" gap="xs">
+        {/* On a phone the ring takes its own row and the figures go below it. */}
+        <Flex align="center" justify="space-between" gap="md" wrap={{ base: 'wrap', md: 'nowrap' }}>
+          <Stack align="center" gap="xs" w={{ base: '100%', md: 'auto' }}>
             <RingProgress
               size={180}
               thickness={9}
@@ -277,7 +279,7 @@ function StatsCard({ book }: { book: BookWithData }): JSX.Element {
               </Stack>
             </Group>
           </Stack>
-        </Group>
+        </Flex>
       </Stack>
     </Paper>
   );

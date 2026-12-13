@@ -63,11 +63,12 @@ export function BookUploadCover({ book, showTitle = true, onChange }: BookUpload
         <Flex align="flex-end" gap="md">
           <FileInput
             w={200}
+            miw={0}
             placeholder="cover.png"
             onChange={(e) => setFile(e)}
             accept=".png,.jpg,.jpeg,.gif"
           />
-          <Button type="submit" color="violet" disabled={file === null}>
+          <Button type="submit" color="violet" disabled={file === null} style={{ flexShrink: 0 }}>
             Upload
           </Button>
         </Flex>

@@ -20,13 +20,13 @@ export function AnnotationFiltersComponent(): JSX.Element {
 
   return (
     <Stack gap="md">
-      <Flex align="center" gap="md">
+      <Flex align="center" gap="md" wrap="wrap">
         <TextInput
           placeholder="Search annotations..."
           leftSection={<IconSearch size={16} />}
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.currentTarget.value)}
-          style={{ flex: 1 }}
+          style={{ flex: '1 1 200px' }}
         />
 
         <Group gap="md" ml="auto">

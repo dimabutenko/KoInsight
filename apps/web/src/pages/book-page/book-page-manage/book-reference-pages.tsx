@@ -50,7 +50,7 @@ export function BookReferencePages({ book }: BookReferencePagesProps) {
         actual number of pages in the physical or original version of the book. KoInsight will then
         adjust your stats to match that real-world page count.
       </Text>
-      <Flex gap="md">
+      <Flex gap="md" wrap="wrap">
         <NumberInput
           min={0}
           value={referencePages}

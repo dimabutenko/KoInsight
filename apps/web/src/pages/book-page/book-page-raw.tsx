@@ -5,6 +5,7 @@ import { endOfDay, formatDate, startOfDay } from 'date-fns';
 import { apply } from 'ramda';
 import { JSX, useMemo, useState } from 'react';
 import { useDevices } from '../../api/devices';
+import { useIsMobile } from '../../hooks/use-is-mobile';
 import { formatSecondsToHumanReadable } from '../../utils/dates';
 
 type BookPageRawProps = {
@@ -13,6 +14,7 @@ type BookPageRawProps = {
 
 export function BookPageRaw({ book }: BookPageRawProps): JSX.Element {
   const { data: devices } = useDevices();
+  const isMobile = useIsMobile();
 
   const devicesById = useMemo(
     () =>
@@ -45,7 +47,7 @@ export function BookPageRaw({ book }: BookPageRawProps): JSX.Element {
 
   return (
     <Flex direction="column" gap={20}>
-      <Flex gap={8}>
+      <Flex gap={8} wrap="wrap">
         <NumberInput
           label="Page Number"
           value={page ?? 0}
@@ -68,7 +70,13 @@ export function BookPageRaw({ book }: BookPageRawProps): JSX.Element {
           maxDate={max}
         />
       </Flex>
-      <Table stickyHeader>
+      <Table
+        stickyHeader
+        // Below the sticky phone header; smaller text so that five columns fit.
+        stickyHeaderOffset={isMobile ? 59 : 0}
+        fz={isMobile ? 'xs' : undefined}
+        horizontalSpacing={isMobile ? 4 : undefined}
+      >
         <Table.Thead>
           <Table.Tr>
             <Table.Th>Page</Table.Th>

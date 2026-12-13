@@ -76,6 +76,7 @@ export function BookPageCoverSelector({
         <TextInput
           placeholder="Search query..."
           w={300}
+          miw={0}
           color="violet"
           value={state.query || ''}
           onKeyUp={(e) => (e.code === 'Enter' ? onSearch() : null)}
@@ -87,6 +88,7 @@ export function BookPageCoverSelector({
           onClick={onSearch}
           leftSection={<IconSearch size={16} />}
           loading={state.isLoading}
+          style={{ flexShrink: 0 }}
         >
           Search
         </Button>
