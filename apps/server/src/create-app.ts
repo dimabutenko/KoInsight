@@ -1,20 +1,24 @@
-import express, { Request, Response } from 'express';
+import express, { NextFunction, Request, Response } from 'express';
 import morgan from 'morgan';
-import path from 'path';
 import { openAiRouter } from './ai/open-ai-router';
 import { requirePluginPassword } from './auth/password-auth';
 import { booksRouter } from './books/books-router';
 import { appConfig } from './config';
 import { devicesRouter } from './devices/devices-router';
 import { kopluginRouter } from './koplugin/koplugin-router';
-import { kosyncRouter } from './kosync/kosync-router';
+import { kosyncRouter, progressListRouter } from './kosync/kosync-router';
 import { openLibraryRouter } from './open-library/open-library-router';
 import { statsRouter } from './stats/stats-router';
 import { uploadRouter } from './upload/upload-router';
+import { serveWebApp } from './web/web-app';
 
-export function createApp() {
+/** What KOReader needs: progress sync and the plugin API. */
+function createBaseApp(...guards: express.RequestHandler[]) {
   const app = express();
   app.use(morgan('tiny'));
+  if (guards.length) {
+    app.use(...guards);
+  }
   // Before the body parsers: a request without the password is refused unread.
   app.use('/api/plugin', requirePluginPassword);
   // Increase the limit to be able to upload the whole database
@@ -23,6 +27,13 @@ export function createApp() {
 
   app.use('/', kosyncRouter); // Needs to be mounted at root to follow KoSync API
   app.use('/api/plugin', kopluginRouter);
+
+  return app;
+}
+
+/** Adds the web UI and its API, which have no authentication of their own. */
+function addWebUi(app: express.Express, prefixHeader?: string) {
+  app.use('/', progressListRouter);
   app.use('/api/devices', devicesRouter);
   app.use('/api/books', booksRouter);
   app.use('/api/stats', statsRouter);
@@ -30,11 +41,31 @@ export function createApp() {
   app.use('/api/open-library', openLibraryRouter);
   app.use('/api/ai', openAiRouter);
 
-  // Serve react app
-  app.use(express.static(appConfig.webBuildPath));
-  app.get(/.*/, (_req: Request, res: Response) => {
-    res.sendFile(path.join(appConfig.webBuildPath, 'index.html'));
-  });
+  serveWebApp(app, prefixHeader);
 
   return app;
+}
+
+/** Everything on one listener: development and installations without ingress. */
+export function createApp() {
+  return addWebUi(createBaseApp());
+}
+
+/** The published port next to ingress: nothing of the web UI. */
+export function createPublicApp() {
+  return createBaseApp();
+}
+
+function onlyFromIngress(req: Request, res: Response, next: NextFunction) {
+  const address = req.socket.remoteAddress?.replace(/^::ffff:/, '');
+  if (address !== appConfig.ingressAllowedIp) {
+    res.status(403).json({ error: 'Only Home Assistant ingress may connect' });
+    return;
+  }
+  next();
+}
+
+/** The listener behind Home Assistant ingress, where the Home Assistant login applies. */
+export function createIngressApp() {
+  return addWebUi(createBaseApp(onlyFromIngress), 'x-ingress-path');
 }

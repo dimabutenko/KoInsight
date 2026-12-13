@@ -1,30 +1,43 @@
+import { Express } from 'express';
 import { Server } from 'http';
 import path from 'path';
 import { appConfig } from './config';
-import { createApp } from './create-app';
+import { createApp, createIngressApp, createPublicApp } from './create-app';
 import { db } from './knex';
 
-async function setupServer() {
-  const app = createApp();
+function listen(app: Express, port: number, name: string): Server {
+  return app.listen(port, appConfig.hostname, () => {
+    console.info(`KoInsight ${name} is running on http://${appConfig.hostname}:${port}`);
+  });
+}
 
+function setupServers(): Server[] {
   if (!appConfig.password) {
     console.warn('No password is set: the KOReader plugin API and account registration are open');
   }
 
   // Start :)
-  const server = app.listen(appConfig.port, appConfig.hostname, () => {
-    console.info(`KoInsight back-end is running on http://${appConfig.hostname}:${appConfig.port}`);
-  });
+  if (appConfig.ingressPort === null) {
+    return [listen(createApp(), appConfig.port, 'back-end')];
+  }
 
-  return server;
+  return [
+    listen(createPublicApp(), appConfig.port, 'KOReader endpoint'),
+    listen(createIngressApp(), appConfig.ingressPort, 'web UI (ingress)'),
+  ];
 }
 
-function stopServer(signal: NodeJS.Signals, server: Server) {
+function stopServers(signal: NodeJS.Signals, servers: Server[]) {
   console.log(`Received ${signal.toString()}. Gracefully shutting down...`);
-  server.close(() => {
-    console.log('Server closed.');
-    process.exit(0);
-  });
+  let open = servers.length;
+  for (const server of servers) {
+    server.close(() => {
+      if (--open === 0) {
+        console.log('Server closed.');
+        process.exit(0);
+      }
+    });
+  }
 }
 
 async function main() {
@@ -32,10 +45,9 @@ async function main() {
   await db.migrate.latest({ directory: path.join(__dirname, 'db', 'migrations') });
   console.log('Database migrated successfully');
 
-  setupServer().then((server) => {
-    process.on('SIGINT', (signal) => stopServer(signal, server));
-    process.on('SIGTERM', (signal) => stopServer(signal, server));
-  });
+  const servers = setupServers();
+  process.on('SIGINT', (signal) => stopServers(signal, servers));
+  process.on('SIGTERM', (signal) => stopServers(signal, servers));
 }
 
 main();

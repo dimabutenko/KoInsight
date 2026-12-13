@@ -1,5 +1,7 @@
-export const API_URL = `${import.meta.env.VITE_WEB_API_URL ?? ''}/api`;
-export const SERVER_URL = `${import.meta.env.VITE_WEB_API_URL ?? ''}`;
+import { BASE_PATH } from '../base-path';
+
+export const SERVER_URL = `${import.meta.env.VITE_WEB_API_URL ?? BASE_PATH}`;
+export const API_URL = `${SERVER_URL}/api`;
 
 export async function fetchFromAPI<T>(
   endpoint: string,

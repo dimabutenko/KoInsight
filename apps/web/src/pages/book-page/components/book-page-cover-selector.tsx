@@ -115,7 +115,7 @@ export function BookPageCoverSelector({
                       loadedCovers: [...prev.loadedCovers, coverId],
                     }))
                   }
-                  fallbackSrc="/book-placeholder-small.png"
+                  fallbackSrc="book-placeholder-small.png"
                   className={style.Cover}
                 />
               </Tooltip>

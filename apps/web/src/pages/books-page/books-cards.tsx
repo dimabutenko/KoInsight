@@ -48,7 +48,7 @@ export function BooksCards({ books }: BooksCardsProps): JSX.Element {
             style={{ aspectRatio: '1/1.5' }}
             w={cardWidth}
             alt={book.title}
-            fallbackSrc="/book-placeholder-small.png"
+            fallbackSrc="book-placeholder-small.png"
             className={book.soft_deleted ? style.BookHidden : undefined}
           />
           <Progress

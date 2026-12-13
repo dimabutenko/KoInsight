@@ -50,7 +50,7 @@ export function BooksTable({ books }: BooksTableProps): JSX.Element {
                     w={media ? 40 : 60}
                     fit="contain"
                     alt={book.title}
-                    fallbackSrc="/book-placeholder-small.png"
+                    fallbackSrc="book-placeholder-small.png"
                     radius="sm"
                     className={book.soft_deleted ? style.BookHidden : undefined}
                   />

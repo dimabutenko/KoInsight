@@ -46,6 +46,17 @@ jobs:
             curl -sS --fail -o /dev/null "http://127.0.0.1:3000$path"
           done
 
+      - name: Smoke test with ingress
+        run: |
+          docker run -d --name ingress -e INGRESS_PORT=8099 \
+            -p 127.0.0.1:3001:3000 -p 127.0.0.1:8099:8099 "$IMAGE"
+          trap 'docker logs ingress' EXIT
+          # The published port has no web UI; the ingress port refuses all but the Supervisor.
+          status() { curl -sS --retry 30 --retry-delay 1 --retry-all-errors -o /dev/null -w '%{http_code}' "$1"; }
+          test "$(status http://127.0.0.1:3001/api/books)" = 404
+          test "$(status http://127.0.0.1:3001/)" = 404
+          test "$(status http://127.0.0.1:8099/)" = 403
+
       - name: Log in to GHCR
         uses: docker/login-action@v3
         with:

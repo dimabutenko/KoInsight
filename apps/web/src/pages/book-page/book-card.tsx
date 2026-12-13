@@ -62,7 +62,7 @@ export function BookCard({ book }: BookCardProps): JSX.Element {
           h={media ? 150 : 250}
           alt={book.title}
           radius="md"
-          fallbackSrc="/book-placeholder-small.png"
+          fallbackSrc="book-placeholder-small.png"
         />
         <Tooltip label="Change cover" position="right" withArrow>
           <ActionIcon

@@ -6,6 +6,8 @@ import { KosyncRepository } from './kosync-repository';
 import { UserExistsError, UserRepository } from './user-repository';
 
 const router = Router();
+// Every account's progress, for the web UI. No authentication: keep it off a published port.
+const listRouter = Router();
 
 /**
  *  KoSync API
@@ -160,9 +162,9 @@ router.get(
   }
 );
 
-router.get('/syncs/progress', async (req: Request, res: Response) => {
+listRouter.get('/syncs/progress', async (req: Request, res: Response) => {
   const progresses = await KosyncRepository.getAll();
   res.status(200).json(progresses);
 });
 
-export { router as kosyncRouter };
+export { router as kosyncRouter, listRouter as progressListRouter };

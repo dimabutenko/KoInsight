@@ -9,6 +9,8 @@ export default ({ mode }) => {
   const HOST = env.VITE_WEB_HOSTNAME || 'localhost';
 
   return defineConfig({
+    // Relative asset URLs: the server sets <base href> to the path the app is served under.
+    base: './',
     plugins: [react(), svgr()],
     css: { postcss: './postcss.config.cjs' },
     server: {
