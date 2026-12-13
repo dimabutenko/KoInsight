@@ -3,6 +3,7 @@ import { startOfDay } from 'date-fns/startOfDay';
 import { JSX } from 'react';
 import { Calendar, CalendarEvent } from '../../components/calendar/calendar';
 import { CalendarBookDay } from '../../components/calendar/calendar-book-day';
+import { CalendarBookDayDetail } from '../../components/calendar/calendar-book-day-detail';
 
 type BookPageCalendarProps = {
   book: BookWithData;
@@ -28,6 +29,7 @@ export function BookPageCalendar({ book }: BookPageCalendarProps): JSX.Element {
     <Calendar<DayData>
       events={calendarEvents}
       dayRenderer={(data) => <CalendarBookDay book={book} data={data} />}
+      dayDetailRenderer={(data) => <CalendarBookDayDetail book={book} events={data.events} />}
     />
   );
 }

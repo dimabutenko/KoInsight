@@ -1,4 +1,4 @@
-import { Button, Flex } from '@mantine/core';
+import { Button, Drawer, Flex } from '@mantine/core';
 import { MonthPickerInput } from '@mantine/dates';
 import { IconArrowLeft, IconArrowRight } from '@tabler/icons-react';
 import clsx from 'clsx';
@@ -13,6 +13,7 @@ import { startOfMonth } from 'date-fns/startOfMonth';
 import { startOfWeek } from 'date-fns/startOfWeek';
 import { subMonths } from 'date-fns/subMonths';
 import { JSX, ReactNode, useEffect, useState } from 'react';
+import { useIsMobile } from '../../hooks/use-is-mobile';
 import { CalendarWeek } from './calendar-week';
 
 import style from './calendar.module.css';
@@ -26,10 +27,18 @@ export type CalendarEvent<T> = {
 export type CalendarProps<T> = {
   events: Record<string, CalendarEvent<T>>;
   dayRenderer?: (data: T) => ReactNode;
+  /** Content of the drawer a phone opens for a tapped day. */
+  dayDetailRenderer?: (data: T) => ReactNode;
 };
 
-export function Calendar<T>({ events, dayRenderer }: CalendarProps<T>): JSX.Element {
+export function Calendar<T>({
+  events,
+  dayRenderer,
+  dayDetailRenderer,
+}: CalendarProps<T>): JSX.Element {
+  const isMobile = useIsMobile();
   const [currentDate, setCurrentDate] = useState(new Date());
+  const [selected, setSelected] = useState<CalendarEvent<T> | null>(null);
 
   const startDate = startOfWeek(startOfMonth(currentDate), {
     locale: { options: { weekStartsOn: 1 } },
@@ -45,25 +54,34 @@ export function Calendar<T>({ events, dayRenderer }: CalendarProps<T>): JSX.Elem
     const event = events[key];
     const dayNum = format(day, 'd');
 
+    // A phone cell shows only a dot; the rest opens on tap.
+    const Cell = isMobile && event ? 'button' : 'div';
+
     dates.push(
-      <div
+      <Cell
         className={clsx(
           style.CalendarDate,
           !isCurrentMonth && style.CalendarDateDisabled,
           isCurrentDay && style.CalendarDateToday
         )}
         key={key}
+        {...(Cell === 'button' && {
+          type: 'button',
+          'aria-label': `Reading on ${format(day, 'd MMMM yyyy')}`,
+          onClick: () => setSelected(event),
+        })}
       >
         <div className={style.CalendarDay}>{event ? <strong>{dayNum}</strong> : dayNum}</div>
-        {event && (
-          <>
+        {event &&
+          (isMobile ? (
+            <span className={style.CalendarDot} />
+          ) : (
             <div className={style.CalendarEvent}>
               {event.title}
               {event?.data && dayRenderer?.(event.data!)}
             </div>
-          </>
-        )}
-      </div>
+          ))}
+      </Cell>
     );
     day = addDays(day, 1);
   }
@@ -117,6 +135,16 @@ export function Calendar<T>({ events, dayRenderer }: CalendarProps<T>): JSX.Elem
       </div>
       <CalendarWeek currentDate={currentDate} />
       <div className={style.CalendarGrid}>{dates}</div>
+      <Drawer
+        opened={isMobile && !!selected}
+        onClose={() => setSelected(null)}
+        position="bottom"
+        size="50%"
+        title={selected && format(selected.date, 'd MMMM yyyy')}
+        styles={{ title: { fontWeight: 700 } }}
+      >
+        {selected?.data && dayDetailRenderer?.(selected.data)}
+      </Drawer>
     </div>
   );
 }

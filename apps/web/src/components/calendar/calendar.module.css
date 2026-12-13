@@ -43,3 +43,53 @@
 .CalendarDateDisabled {
   color: var(--mantine-color-gray-5);
 }
+
+.CalendarDot {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--mantine-color-koinsight-8);
+}
+
+@media (max-width: $mantine-breakpoint-md) {
+  /* Seven columns must fit: a cell holds the day number and a dot. */
+  .CalendarGrid {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+
+  .CalendarDate {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 0;
+    min-height: 0;
+    aspect-ratio: 1;
+    padding: 2px;
+    /* Reset for the days that are buttons. */
+    margin: 0;
+    font: inherit;
+    color: inherit;
+    background: none;
+  }
+
+  .CalendarDateDisabled {
+    color: var(--mantine-color-gray-5);
+  }
+
+  .CalendarDateToday {
+    background-color: var(--mantine-color-koinsight-light);
+  }
+
+  button.CalendarDate {
+    cursor: pointer;
+  }
+
+  .CalendarDay {
+    margin-bottom: 0;
+    font-size: var(--mantine-font-size-sm);
+    text-align: center;
+  }
+}
