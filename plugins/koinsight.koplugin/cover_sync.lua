@@ -2,6 +2,7 @@
 -- The server is asked each time which covers it is missing, so nothing about
 -- uploaded covers is remembered here.
 local DataStorage = require("datastorage")
+local DocSettings = require("docsettings")
 local JSON = require("json")
 local KoInsightAnnotationReader = require("annotation_reader")
 local LuaSettings = require("luasettings")
@@ -61,6 +62,18 @@ local function read_cover(file)
   return data
 end
 
+-- What is remembered about a book without a cover: `true`, or which custom cover
+-- was there and gave no image. A custom cover set or replaced later changes this.
+-- Only the sidecar folders are listed, the book is not opened.
+local function cover_state(file)
+  local ok, path = pcall(DocSettings.findCustomCoverFile, DocSettings, file)
+  local attributes = ok and path and lfs.attributes(path)
+  if not attributes then
+    return true
+  end
+  return table.concat({ path, attributes.modification, attributes.size }, ":")
+end
+
 local function request_wanted(server_url, md5s, get_headers)
   local body = JSON.encode({ md5s = md5s, version = const.VERSION })
   local ok, response =
@@ -76,14 +89,17 @@ end
 
 -- books: list of { md5 = ..., file = ... }
 local function send(server_url, books, get_headers, progress_callback)
-  -- Books without a cover are remembered, so they are not reopened on every sync
+  -- Books without a cover are remembered, so they are not reopened on every sync,
+  -- until their custom cover changes
   local list = LuaSettings:open(DataStorage:getSettingsDir() .. "/koinsight_no_cover.lua")
   local no_cover = list:readSetting("md5s", {})
 
-  local files, md5s = {}, {}
+  local files, states, md5s = {}, {}, {}
   for _, book in ipairs(books) do
-    if not files[book.md5] and not no_cover[book.md5] then
+    local state = not files[book.md5] and cover_state(book.file)
+    if state and no_cover[book.md5] ~= state then
       files[book.md5] = book.file
+      states[book.md5] = state
       table.insert(md5s, book.md5)
     end
   end
@@ -107,8 +123,9 @@ local function send(server_url, books, get_headers, progress_callback)
     if not ok then
       logger.warn("[KoInsight] Cannot read the cover of", files[md5], data)
     elseif not data then
-      no_cover[md5] = true
+      no_cover[md5] = states[md5]
     else
+      no_cover[md5] = nil
       local url = server_url .. API_COVER_LOCATION .. md5 .. "?version=" .. const.VERSION
       local sent, reason = callApi("POST", url, get_headers(data, "image/png"), data, nil, true)
 
