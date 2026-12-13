@@ -1,24 +1,31 @@
 import { Book } from '@koinsight/common/types/book';
+import { countPages, readingStreaks } from '@koinsight/common/utils/reading-stats';
 import { BarChart } from '@mantine/charts';
 import {
   Box,
   Flex,
+  Group,
   Loader,
   Text,
   Title,
   useComputedColorScheme,
   useMantineTheme,
 } from '@mantine/core';
-import { IconClock, IconMaximize, IconPageBreak } from '@tabler/icons-react';
-import { JSX, useMemo } from 'react';
+import { IconClock, IconFlame, IconMaximize, IconPageBreak, IconTrophy } from '@tabler/icons-react';
+import { format } from 'date-fns';
+import { groupBy } from 'ramda';
+import { JSX, useMemo, useState } from 'react';
 import { BarProps } from 'recharts';
 import { useBooks } from '../../api/books';
 import { usePageStats } from '../../api/use-page-stats';
 import { CustomBar } from '../../components/charts/custom-bar';
+import { ChartMeasure, MeasureControl } from '../../components/statistics/measure-control';
 import { ReadingCalendar } from '../../components/statistics/reading-calendar';
 import { Statistics } from '../../components/statistics/statistics';
 import { formatSecondsToHumanReadable } from '../../utils/dates';
 import { WeekStats } from './week-stats';
+
+const formatDays = (days: number) => `${days} ${days === 1 ? 'day' : 'days'}`;
 
 export function StatsPage(): JSX.Element {
   const colorScheme = useComputedColorScheme();
@@ -48,6 +55,24 @@ export function StatsPage(): JSX.Element {
       {} as Record<string, Book>
     );
   }, [books]);
+
+  // Days and months below are those of the browser's time zone, as in the calendar.
+  const streaks = useMemo(() => readingStreaks(stats.map((stat) => stat.start_time)), [stats]);
+
+  const pagesPerMonth = useMemo(() => {
+    const inOrder = [...stats].sort((a, b) => a.start_time - b.start_time);
+    const months = groupBy(
+      (stat: (typeof stats)[number]) => format(stat.start_time, 'MMMM yyyy'),
+      inOrder
+    );
+
+    return Object.entries(months).map(([month, monthStats]) => ({
+      month,
+      pages: Math.round(countPages(monthStats ?? [], booksByMd5 ?? {})),
+    }));
+  }, [stats, booksByMd5]);
+
+  const [monthMeasure, setMonthMeasure] = useState<ChartMeasure>('duration');
 
   if (booksLoading || statsLoading) {
     return (
@@ -104,6 +129,16 @@ export function StatsPage(): JSX.Element {
               value: mostPagesInADay ?? 'N/A',
               icon: IconMaximize,
             },
+            {
+              label: 'Current reading streak',
+              value: formatDays(streaks.current),
+              icon: IconFlame,
+            },
+            {
+              label: 'Longest reading streak',
+              value: formatDays(streaks.longest),
+              icon: IconTrophy,
+            },
           ]}
         />
       </Box>
@@ -144,13 +179,14 @@ export function StatsPage(): JSX.Element {
         }}
         valueFormatter={(value) => formatSecondsToHumanReadable(value)}
       />
-      <Title mt="xl" order={3}>
-        Monthly reading time
-      </Title>
+      <Group justify="space-between" mt="xl" gap="sm">
+        <Title order={3}>Monthly reading</Title>
+        <MeasureControl value={monthMeasure} onChange={setMonthMeasure} />
+      </Group>
       <BarChart
         h={300}
         mt="sm"
-        data={perMonth}
+        data={monthMeasure === 'pages' ? pagesPerMonth : perMonth}
         dataKey="month"
         gridAxis="none"
         withYAxis={false}
@@ -163,11 +199,13 @@ export function StatsPage(): JSX.Element {
             />
           ),
         }}
-        valueFormatter={(value) => formatSecondsToHumanReadable(value)}
+        valueFormatter={(value) =>
+          monthMeasure === 'pages' ? String(value) : formatSecondsToHumanReadable(value)
+        }
         series={[
           {
-            name: 'duration',
-            label: 'Reading time',
+            name: monthMeasure,
+            label: monthMeasure === 'pages' ? 'Pages read' : 'Reading time',
             color: colorScheme === 'dark' ? 'violet.7' : 'violet.1',
           },
         ]}

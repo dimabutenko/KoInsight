@@ -1,5 +1,6 @@
 import { Book } from '@koinsight/common/types/book';
 import { PageStat } from '@koinsight/common/types/page-stat';
+import { countPages } from '@koinsight/common/utils/reading-stats';
 import { AreaChart } from '@mantine/charts';
 import { Flex, Popover, Text, useComputedColorScheme, useMantineTheme } from '@mantine/core';
 import { DatePicker } from '@mantine/dates';
@@ -24,6 +25,7 @@ import {
 } from 'date-fns';
 import { groupBy, sum } from 'ramda';
 import { useMemo, useState } from 'react';
+import { ChartMeasure, MeasureControl } from '../../components/statistics/measure-control';
 import { Statistics } from '../../components/statistics/statistics';
 import { formatSecondsToHumanReadable } from '../../utils/dates';
 
@@ -57,18 +59,11 @@ export function WeekStats({
     [weekStart, weekEnd]
   );
 
+  const [measure, setMeasure] = useState<ChartMeasure>('duration');
+
   const pagesRead = useMemo(
-    () =>
-      Math.round(
-        weekData?.reduce((acc, stat) => {
-          if (stat.total_pages && booksByMd5[stat.book_md5]?.reference_pages) {
-            return acc + (1 / stat.total_pages) * booksByMd5[stat.book_md5].reference_pages!;
-          } else {
-            return acc + 1;
-          }
-        }, 0) ?? 0
-      ),
-    [weekData]
+    () => Math.round(countPages(weekData ?? [], booksByMd5)),
+    [weekData, booksByMd5]
   );
 
   const avgPagesPerDay = useMemo(() => {
@@ -76,19 +71,12 @@ export function WeekStats({
       startOfDay(stat.start_time).getTime().toString()
     )(weekData ?? []);
 
-    const pagesPerDay = Object.values(statsPerDay).map(
-      (dayStats) =>
-        dayStats?.reduce((acc, stat) => {
-          if (stat.total_pages && booksByMd5[stat.book_md5]?.reference_pages) {
-            return acc + (1 / stat.total_pages) * booksByMd5[stat.book_md5].reference_pages!;
-          } else {
-            return acc + 1;
-          }
-        }, 0) ?? 0
+    const pagesPerDay = Object.values(statsPerDay).map((dayStats) =>
+      countPages(dayStats ?? [], booksByMd5)
     );
 
     return pagesPerDay.length > 0 ? Math.round(sum(pagesPerDay) / pagesPerDay.length) : 0;
-  }, [weekData]);
+  }, [weekData, booksByMd5]);
 
   const perDay = useMemo(() => {
     const perDayResult = [];
@@ -100,13 +88,14 @@ export function WeekStats({
       perDayResult.push({
         day: format(day, 'dd MMM yyyy'),
         duration: sum(dayStats.map((s) => s.duration)),
+        pages: Math.round(countPages(dayStats, booksByMd5)),
       });
 
       day = addDays(day, 1).getTime();
     }
 
     return perDayResult;
-  }, [stats, weekStart, weekEnd]);
+  }, [stats, booksByMd5, weekStart, weekEnd]);
 
   return (
     <>
@@ -155,6 +144,9 @@ export function WeekStats({
           },
         ]}
       />
+      <Flex justify="flex-end" mt="md">
+        <MeasureControl value={measure} onChange={setMeasure} />
+      </Flex>
       <AreaChart
         h={300}
         mt="sm"
@@ -163,12 +155,14 @@ export function WeekStats({
         gridAxis="none"
         withYAxis={false}
         type="stacked"
-        valueFormatter={(value) => formatSecondsToHumanReadable(value)}
+        valueFormatter={(value) =>
+          measure === 'pages' ? String(value) : formatSecondsToHumanReadable(value)
+        }
         curveType="monotone"
         series={[
           {
-            name: 'duration',
-            label: 'Reading time',
+            name: measure,
+            label: measure === 'pages' ? 'Pages read' : 'Reading time',
             color: colorScheme === 'dark' ? 'violet.3' : 'violet.7',
           },
         ]}
