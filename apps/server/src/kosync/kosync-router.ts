@@ -6,7 +6,7 @@ import { KosyncRepository } from './kosync-repository';
 import { UserExistsError, UserRepository } from './user-repository';
 
 const router = Router();
-// Every account's progress, for the web UI. No authentication: keep it off a published port.
+// Every account's progress, to list and delete in the web UI. No authentication: keep it off a published port.
 const listRouter = Router();
 
 /**
@@ -165,6 +165,19 @@ router.get(
 listRouter.get('/syncs/progress', async (req: Request, res: Response) => {
   const progresses = await KosyncRepository.getAll();
   res.status(200).json(progresses);
+});
+
+listRouter.delete('/syncs/progress/:id', async (req: Request<{ id: string }>, res: Response) => {
+  try {
+    if (!(await KosyncRepository.delete(Number(req.params.id)))) {
+      res.status(404).json({ error: 'Progress not found' });
+      return;
+    }
+    res.status(200).json({ message: 'Progress deleted' });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Failed to delete progress' });
+  }
 });
 
 export { router as kosyncRouter, listRouter as progressListRouter };

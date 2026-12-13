@@ -52,9 +52,15 @@ export class KosyncRepository {
     return result;
   }
 
+  /** Deletes one record. The account stays, and a later sync creates the record again. */
+  static async delete(id: Progress['id']): Promise<number> {
+    return db<Progress>('progress').where({ id }).delete();
+  }
+
   static async getAll(): Promise<Progress[]> {
     const result = await db<Progress>('progress')
       .select(
+        'progress.id',
         'progress.document',
         'progress.progress',
         'progress.percentage',

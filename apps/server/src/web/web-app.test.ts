@@ -40,6 +40,10 @@ describe('two listeners', () => {
       expect((await request(createPublicApp()).post('/api/upload')).status).toBe(404);
     });
 
+    it('does not delete progress records', async () => {
+      expect((await request(createPublicApp()).delete('/syncs/progress/1')).status).toBe(404);
+    });
+
     it('serves the KOReader endpoints', async () => {
       const app = createPublicApp();
 
@@ -66,6 +70,9 @@ describe('two listeners', () => {
 
       expect((await request(app).get('/syncs/progress')).status).toBe(200);
       expect((await request(app).get('/api/books')).status).toBe(200);
+      expect((await request(app).delete('/syncs/progress/1')).body).toEqual({
+        error: 'Progress not found',
+      });
     });
 
     it.each(['/', '/index.html', '/books/1'])('writes the path prefix into %s', async (url) => {
