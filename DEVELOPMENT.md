@@ -20,11 +20,11 @@ This guide covers everything you need to know to develop KoInsight locally.
 
 Before you begin, ensure you have the following installed:
 
-1. **Node.js** (v22 or higher)
+1. **Node.js** (v26 or higher)
    - Download from [nodejs.org](https://nodejs.org/)
    - Or use a version manager like [nvm](https://github.com/nvm-sh/nvm)
 
-2. **npm** (v10.2.4 or higher)
+2. **npm** (v11 or higher)
    - The project uses npm workspaces for monorepo management
 
 ### Recommended Tools

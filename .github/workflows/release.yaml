@@ -2,10 +2,12 @@ name: Release
 
 # Builds the arm64 image, checks that the container starts and publishes it to GHCR
 # when a version tag (e.g. 0.3.0) is pushed. The tag is the image tag.
+# A manual run builds and tests only, nothing is published.
 on:
   push:
     tags:
       - '[0-9]*'
+  workflow_dispatch:
 
 jobs:
   docker:
@@ -18,13 +20,13 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@v4
 
       - name: Build
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           platforms: linux/arm64
@@ -45,6 +47,11 @@ jobs:
           for path in /api/books /api/stats /api/devices /api/plugin/download; do
             curl -sS --fail -o /dev/null "http://127.0.0.1:3000$path"
           done
+          # A write goes through the SQLite binding.
+          curl -sS --fail -o /dev/null -H 'Content-Type: application/json' \
+            -d '{"username":"smoke","password":"smoke"}' http://127.0.0.1:3000/users/create
+          # The image holds no package managers or compiler.
+          docker exec smoke sh -c 'for c in npm npx yarn corepack gcc g++ make python3; do if command -v $c; then exit 1; fi; done'
 
       - name: Smoke test with ingress
         run: |
@@ -58,11 +65,13 @@ jobs:
           test "$(status http://127.0.0.1:8099/)" = 403
 
       - name: Log in to GHCR
-        uses: docker/login-action@v3
+        if: github.ref_type == 'tag'
+        uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Push
+        if: github.ref_type == 'tag'
         run: docker push "$IMAGE"

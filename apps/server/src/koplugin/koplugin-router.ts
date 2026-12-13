@@ -2,7 +2,7 @@ import { KoReaderAnnotation } from '@koinsight/common/types/annotation';
 import { KoReaderBook } from '@koinsight/common/types/book';
 import { Device } from '@koinsight/common/types/device';
 import { PageStat } from '@koinsight/common/types/page-stat';
-import archiver from 'archiver';
+import { ZipArchive } from 'archiver';
 import { NextFunction, Request, Response, Router } from 'express';
 import path from 'path';
 import { DeviceRepository } from '../devices/device-repository';
@@ -79,7 +79,7 @@ router.get('/health', rejectOldPluginVersion, async (_, res) => {
 
 router.get('/download', (_, res) => {
   const folderPath = path.join(__dirname, '../../../../', 'plugins');
-  const archive = archiver('zip', { zlib: { level: 9 } });
+  const archive = new ZipArchive({ zlib: { level: 9 } });
 
   res.setHeader('Content-Type', 'application/zip');
   res.setHeader('Content-Disposition', 'attachment; filename=koinsight.plugin.zip');

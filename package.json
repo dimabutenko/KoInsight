@@ -2,10 +2,10 @@
   "name": "koinsight",
   "private": true,
   "version": "0.2.3",
-  "packageManager": "npm@10.2.4",
+  "packageManager": "npm@11.21.3",
   "license": "MIT",
   "engines": {
-    "node": ">=22"
+    "node": ">=26"
   },
   "workspaces": [
     "apps/*",
@@ -18,8 +18,12 @@
     "seed": "npm --workspace=server run seed"
   },
   "devDependencies": {
-    "prettier": "3.6.2",
-    "turbo": "2.5.8",
+    "prettier": "3.10.2",
+    "turbo": "2.11.14",
     "typescript": "5.9.3"
+  },
+  "allowScripts": {
+    "better-sqlite3": false,
+    "esbuild": true
   }
 }

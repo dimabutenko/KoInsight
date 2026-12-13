@@ -4,7 +4,7 @@
     "outDir": "./test/dist/migrations",
     "rootDir": "./src/db/migrations",
     "module": "CommonJS",
-    "target": "ES2020",
+    "target": "ES2022",
     "esModuleInterop": true,
     "declaration": false,
     "noEmit": false,
