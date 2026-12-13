@@ -18,6 +18,7 @@ import { useDisclosure, useLocalStorage, useMediaQuery } from '@mantine/hooks';
 import {
   IconArrowsDownUp,
   IconCards,
+  IconDownload,
   IconFilter,
   IconSortAscending,
   IconSortDescending,
@@ -25,6 +26,7 @@ import {
   IconX,
 } from '@tabler/icons-react';
 import { JSX, useState } from 'react';
+import { API_URL } from '../../api/api';
 import { useBooks } from '../../api/books';
 import { EmptyState } from '../../components/empty-state/empty-state';
 import { BooksCards } from './books-cards';
@@ -220,6 +222,17 @@ export function BooksPage(): JSX.Element {
               </Button>
             </Tooltip>
           </Button.Group>
+          <Tooltip label="Export all highlights and notes to Markdown" position="top" withArrow>
+            <Button
+              component="a"
+              href={`${API_URL}/books/export`}
+              download
+              variant="default"
+              aria-label="Export all highlights and notes to Markdown"
+            >
+              <IconDownload size={16} />
+            </Button>
+          </Tooltip>
         </Group>
       </div>
       {mode === 'table' ? <BooksTable books={sortedBooks} /> : <BooksCards books={sortedBooks} />}

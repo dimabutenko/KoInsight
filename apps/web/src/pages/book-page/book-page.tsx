@@ -2,6 +2,7 @@ import { BookWithData } from '@koinsight/common/types';
 import {
   Badge,
   Box,
+  Button,
   Flex,
   Group,
   Loader,
@@ -18,6 +19,7 @@ import {
   IconChevronDown,
   IconClock,
   IconClockHour4,
+  IconDownload,
   IconFile,
   IconHighlight,
   IconNotes,
@@ -28,6 +30,7 @@ import {
 import { sum } from 'ramda';
 import { JSX, useState } from 'react';
 import { useParams } from 'react-router';
+import { API_URL } from '../../api/api';
 import { useBookNotes } from '../../api/book-notes';
 import { useBookWithData } from '../../api/use-book-with-data';
 import { BookStatusBadge } from '../../components/book-status-badge/book-status-badge';
@@ -61,12 +64,24 @@ export function BookPage(): JSX.Element {
         <StatsCard book={book} />
       </Group>
 
-      <Group gap="xs">
-        {book.genres?.map((genre) => (
-          <Badge radius="sm" variant="outline" key={genre.id}>
-            {genre.name}
-          </Badge>
-        ))}
+      <Group justify="space-between" gap="xs">
+        <Group gap="xs">
+          {book.genres?.map((genre) => (
+            <Badge radius="sm" variant="outline" key={genre.id}>
+              {genre.name}
+            </Badge>
+          ))}
+        </Group>
+        <Button
+          component="a"
+          href={`${API_URL}/books/${book.id}/export`}
+          download
+          variant="default"
+          size="xs"
+          leftSection={<IconDownload size={14} />}
+        >
+          Export to Markdown
+        </Button>
       </Group>
 
       <Tabs value={tabValue} onChange={(value) => setTabValue(value)}>

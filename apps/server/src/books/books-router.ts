@@ -4,6 +4,8 @@ import { bookNotesRouter } from '../book-notes/book-notes-router';
 import { BooksRepository } from './books-repository';
 import { BooksService } from './books-service';
 import { coversRouter } from './covers/covers-router';
+import { ExportService } from './export/export-service';
+import { exportFileName } from './export/markdown-export';
 import { getBookById } from './get-book-by-id-middleware';
 
 const router = Router();
@@ -22,6 +24,28 @@ router.get('/', async (req: Request, res: Response) => {
   const returnDeleted = Boolean(req.query.showHidden && req.query.showHidden === 'true');
   const books = await BooksRepository.getAllWithData(returnDeleted);
   res.status(200).json(books);
+});
+
+function sendMarkdown(res: Response, fileName: string, markdown: string) {
+  // `attachment` encodes a non-Latin name; the type must be set after it.
+  res.attachment(fileName).type('text/markdown; charset=utf-8').send(markdown);
+}
+
+/**
+ * Notes and highlights of all visible books as one Markdown file.
+ * Declared before `/:bookId`, which would take "export" for an ID.
+ */
+router.get('/export', async (_: Request, res: Response) => {
+  const markdown = await ExportService.books(await BooksRepository.getAll());
+  sendMarkdown(res, 'koinsight-highlights.md', markdown);
+});
+
+/**
+ * Notes and highlights of one book as a Markdown file
+ */
+router.get('/:bookId/export', getBookById, async (req: Request, res: Response) => {
+  const book = req.book!;
+  sendMarkdown(res, exportFileName(book.title), await ExportService.book(book));
 });
 
 /**
