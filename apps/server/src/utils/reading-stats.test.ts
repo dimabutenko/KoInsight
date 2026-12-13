@@ -1,4 +1,4 @@
-import { countPages, readingStreaks } from '@koinsight/common/utils/reading-stats';
+import { countPages, finishForecast, readingStreaks } from '@koinsight/common/utils/reading-stats';
 
 describe('readingStreaks', () => {
   // Local time, so that the days are the same in any time zone
@@ -45,5 +45,65 @@ describe('countPages', () => {
   it('scales to reference pages where the book has them', () => {
     const books = { a: { reference_pages: 300 }, b: { reference_pages: null } };
     expect(countPages([stat('a', 100), stat('b', 100), stat('unknown', 100)], books)).toBe(5);
+  });
+});
+
+describe('finishForecast', () => {
+  // Local time, March 2026; the window of 14 days before the 20th starts on the 7th
+  const at = (day: number, page: number, total_pages = 100, hour = 12) => ({
+    start_time: new Date(2026, 2, day, hour).getTime(),
+    page,
+    total_pages,
+  });
+  const now = new Date(2026, 2, 20, 18).getTime();
+  const dateOf = (day: number) => new Date(2026, 2, day, 18);
+
+  it('measures a book started within the window from its first session', () => {
+    // 20 pages in 4 days, 80 to go
+    const forecast = finishForecast([at(17, 1), at(19, 12), at(20, 20)], now);
+    expect(forecast).toEqual({ finishDate: dateOf(36), sharePerDay: 0.05 });
+  });
+
+  it('measures an older book over the whole window, days without reading included', () => {
+    // 28 pages in 14 days, 42 to go
+    const forecast = finishForecast([at(1, 30), at(5, 42), at(10, 50), at(18, 58)], now);
+    expect(forecast?.sharePerDay).toBeCloseTo(16 / 100 / 14);
+    expect(forecast?.finishDate).toEqual(dateOf(57));
+  });
+
+  it('counts the gain after a long pause from where the book was left', () => {
+    const forecast = finishForecast([at(-60, 40), at(18, 47), at(19, 54)], now);
+    expect(forecast?.sharePerDay).toBeCloseTo(0.01);
+    expect(forecast?.finishDate).toEqual(dateOf(66));
+  });
+
+  it('compares devices with different page counts', () => {
+    const forecast = finishForecast([at(19, 1, 100), at(20, 40, 200)], now);
+    expect(forecast?.sharePerDay).toBeCloseTo(0.1);
+  });
+
+  it('tells nothing from one day of reading', () => {
+    expect(finishForecast([at(20, 1), at(20, 30, 100, 13)], now)).toBeNull();
+    expect(finishForecast([at(1, 10), at(20, 30)], now)).toBeNull();
+    expect(finishForecast([], now)).toBeNull();
+  });
+
+  it('tells nothing after a week without reading', () => {
+    expect(finishForecast([at(11, 1), at(12, 30)], now)).toBeNull();
+    expect(finishForecast([at(12, 1), at(13, 30)], now)).not.toBeNull();
+  });
+
+  it('tells nothing after a jump backwards', () => {
+    expect(finishForecast([at(1, 60), at(18, 61), at(20, 10)], now)).toBeNull();
+  });
+
+  it('tells nothing for a finished book', () => {
+    expect(finishForecast([at(19, 50), at(20, 100)], now)).toBeNull();
+  });
+
+  it('tells nothing when the end is more than a year away', () => {
+    expect(
+      finishForecast([at(1, 10, 100000), at(18, 11, 100000), at(19, 12, 100000)], now)
+    ).toBeNull();
   });
 });

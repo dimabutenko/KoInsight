@@ -1,4 +1,5 @@
 import { BookWithData } from '@koinsight/common/types';
+import { finishForecast } from '@koinsight/common/utils/reading-stats';
 import {
   Badge,
   Box,
@@ -21,12 +22,14 @@ import {
   IconClockHour4,
   IconDownload,
   IconFile,
+  IconFlag,
   IconHighlight,
   IconNotes,
   IconRefresh,
   IconSettings,
   IconTable,
 } from '@tabler/icons-react';
+import { format } from 'date-fns/format';
 import { sum } from 'ramda';
 import { JSX, useState } from 'react';
 import { useParams } from 'react-router';
@@ -195,6 +198,8 @@ function StatsCard({ book }: { book: BookWithData }): JSX.Element {
   const readingDays = book ? Object.keys(book.read_per_day).length : 0;
   const avgPerDay = readingDays > 0 ? (book?.total_read_time ?? 0) / readingDays : 0;
 
+  const forecast = book.status === 'reading' ? finishForecast(book.stats) : null;
+
   return (
     <Paper
       withBorder
@@ -295,6 +300,23 @@ function StatsCard({ book }: { book: BookWithData }): JSX.Element {
             </Group>
           </Stack>
         </Flex>
+
+        {forecast && (
+          <Group gap="sm" wrap="nowrap" mt="md">
+            <IconFlag size={18} style={{ flexShrink: 0, opacity: 0.6 }} />
+            <Stack gap={0}>
+              <Text fz={11} c="dimmed" lh={1.2} tt="uppercase" fw="bold">
+                Expected finish
+              </Text>
+              <Text size="md" fw={600}>
+                {format(forecast.finishDate, 'd MMM yyyy')}
+              </Text>
+              <Text size="xs" c="dimmed">
+                at about {Math.max(1, Math.round(forecast.sharePerDay * bookPages))} pages a day
+              </Text>
+            </Stack>
+          </Group>
+        )}
       </Stack>
     </Paper>
   );

@@ -43,3 +43,59 @@ export function readingStreaks(
 
   return { current: alive ? run : 0, longest };
 }
+
+/** Days the pace is measured over, today included. */
+const PACE_DAYS = 14;
+/** Without reading for longer than this, the book is taken as put aside. */
+const MAX_IDLE_DAYS = 7;
+
+/**
+ * When a book will be finished at the recent pace: the gain of position per calendar day,
+ * days without reading included. Positions are shares of the page count of their own session,
+ * so that devices with different page counts can be compared.
+ * Null when the data is too little or too old to tell.
+ */
+export function finishForecast(
+  stats: Pick<PageStat, 'start_time' | 'page' | 'total_pages'>[],
+  now: number = Date.now()
+): { finishDate: Date; sharePerDay: number } | null {
+  const position = (page: number, total: number) => Math.min(1, Math.max(0, page / total));
+
+  const sessions = stats
+    .filter((stat) => stat.total_pages > 0)
+    .map((stat) => ({
+      time: stat.start_time,
+      day: dayNumber(stat.start_time),
+      start: position(stat.page - 1, stat.total_pages),
+      end: position(stat.page, stat.total_pages),
+    }))
+    // The same order as the current page of the server: by time, then by position.
+    .sort((a, b) => a.time - b.time || a.end - b.end);
+
+  if (sessions.length === 0) return null;
+
+  const today = dayNumber(now);
+  const windowStart = today - PACE_DAYS + 1;
+  const latest = sessions[sessions.length - 1];
+  const recent = sessions.filter((session) => session.day >= windowStart);
+
+  if (new Set(recent.map((session) => session.day)).size < 2) return null;
+  if (today - latest.day > MAX_IDLE_DAYS) return null;
+
+  const before = sessions[sessions.length - recent.length - 1];
+  const gain = latest.end - (before ? before.end : recent[0].start);
+  const remaining = 1 - latest.end;
+
+  if (gain <= 0 || remaining <= 0) return null;
+
+  const days = before ? PACE_DAYS : today - recent[0].day + 1;
+  const sharePerDay = gain / days;
+  const daysLeft = Math.ceil(remaining / sharePerDay);
+
+  if (daysLeft > 365) return null;
+
+  const finishDate = new Date(now);
+  finishDate.setDate(finishDate.getDate() + daysLeft);
+
+  return { finishDate, sharePerDay };
+}
