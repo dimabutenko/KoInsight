@@ -9,10 +9,10 @@ import {
   IconNote,
   IconVocabulary,
 } from '@tabler/icons-react';
-import { format } from 'date-fns';
 import { JSX } from 'react';
 import { Link } from 'react-router';
 import { RoutePath } from '../../../routes';
+import { formatStoredDate } from '../../../utils/dates';
 
 type AnnotationCardProps = {
   annotation: Annotation;
@@ -76,7 +76,7 @@ export function AnnotationCard({ annotation, book }: AnnotationCardProps): JSX.E
             )}
           </Group>
           <Text size="xs" c="dimmed">
-            {format(annotation.datetime, 'dd MMM yyyy, HH:mm')}
+            {formatStoredDate(annotation.datetime, 'dd MMM yyyy, HH:mm')}
           </Text>
         </Group>
 

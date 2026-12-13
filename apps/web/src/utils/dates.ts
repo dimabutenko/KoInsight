@@ -1,7 +1,9 @@
 import { Duration } from 'date-fns';
+import { format } from 'date-fns/format';
 import { formatDistanceToNow } from 'date-fns/formatDistanceToNow';
 import { formatDuration } from 'date-fns/formatDuration';
 import { intervalToDuration } from 'date-fns/intervalToDuration';
+import { isValid } from 'date-fns/isValid';
 
 export function getDuration(seconds: number): Duration {
   const totalSeconds = Math.max(0, Math.floor(seconds));
@@ -37,6 +39,12 @@ export function formatSecondsToHumanReadable(seconds: number, hideSeconds = true
   }
 
   return formatDuration(duration, { format: ['months', 'days', 'hours', 'minutes'] });
+}
+
+/** A date stored by another program: shown as it is when it cannot be parsed. */
+export function formatStoredDate(value: string, pattern: string): string {
+  const date = new Date(value);
+  return isValid(date) ? format(date, pattern) : value;
 }
 
 export function formatRelativeDate(date: number): string {

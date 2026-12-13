@@ -42,8 +42,19 @@ export function BookPageCoverSelector({
       loadedCovers: [],
       isSavingCovers: false,
     }));
-    const coverIds = await listCovers(state.query || book.title);
-    setState((prev) => ({ ...prev, isLoading: false, data: coverIds }));
+    try {
+      const coverIds = await listCovers(state.query || book.title);
+      setState((prev) => ({ ...prev, data: coverIds }));
+    } catch {
+      notifications.show({
+        title: 'Cover search failed',
+        message: 'Open Library did not answer. Try again later.',
+        color: 'red',
+        position: 'top-center',
+      });
+    } finally {
+      setState((prev) => ({ ...prev, isLoading: false }));
+    }
   };
 
   const onSave = async (coverId: string) => {

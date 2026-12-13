@@ -87,7 +87,7 @@ export function WeekStats({
         }, 0) ?? 0
     );
 
-    return Math.round(sum(pagesPerDay) / pagesPerDay.length);
+    return pagesPerDay.length > 0 ? Math.round(sum(pagesPerDay) / pagesPerDay.length) : 0;
   }, [weekData]);
 
   const perDay = useMemo(() => {
