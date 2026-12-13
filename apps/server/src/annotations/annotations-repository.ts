@@ -1,4 +1,4 @@
-import { Annotation, AnnotationType, KoReaderAnnotation } from '@koinsight/common/types';
+import { Annotation, AnnotationType, Highlight, KoReaderAnnotation } from '@koinsight/common/types';
 import { db } from '../knex';
 
 export class AnnotationsRepository {
@@ -33,6 +33,32 @@ export class AnnotationsRepository {
   ): Promise<Annotation[]> {
     const annotations = await this.getByBookMd5(md5, deviceId);
     return annotations.filter((a) => a.annotation_type === type);
+  }
+
+  /**
+   * A random highlight or note of a visible book. `exceptId` and its copies of the same
+   * text come last.
+   */
+  static async getRandomHighlight(exceptId?: number): Promise<Highlight | undefined> {
+    return db('annotation')
+      .join('book', 'book.md5', 'annotation.book_md5')
+      .where('book.soft_deleted', false)
+      .whereNull('annotation.deleted_at')
+      .whereIn('annotation.annotation_type', ['highlight', 'note'])
+      .whereRaw("trim(annotation.text) != ''")
+      .select(
+        'annotation.id',
+        'annotation.text',
+        'annotation.note',
+        'annotation.chapter',
+        'book.id as book_id',
+        'book.title as book_title',
+        'book.authors as book_authors'
+      )
+      .orderByRaw('annotation.text IS (SELECT text FROM annotation WHERE id = ?), random()', [
+        exceptId ?? null,
+      ])
+      .first();
   }
 
   /**

@@ -1,0 +1,15 @@
+/* Long words must not widen the page on a phone */
+.Body {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.Quote {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.Note {
+  white-space: pre-line;
+}

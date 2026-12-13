@@ -30,6 +30,7 @@ import { API_URL } from '../../api/api';
 import { useBooks } from '../../api/books';
 import { DailyGoal } from '../../components/daily-goal/daily-goal';
 import { EmptyState } from '../../components/empty-state/empty-state';
+import { RandomHighlight } from '../../components/random-highlight/random-highlight';
 import { BooksCards } from './books-cards';
 import { BooksTable } from './books-table';
 
@@ -56,6 +57,13 @@ export function BooksPage(): JSX.Element {
   const [statusFilter, setStatusFilter] = useLocalStorage<StatusFilter>({
     key: 'koinsight-books-status-filter',
     defaultValue: 'all',
+  });
+
+  const [showHighlight, setShowHighlight] = useLocalStorage<boolean>({
+    key: 'koinsight-random-highlight',
+    defaultValue: true,
+    // Read at once, so that a hidden block is neither flashed nor fetched
+    getInitialValueInEffect: false,
   });
 
   const [searchTerm, setSearchTerm] = useState('');
@@ -143,6 +151,7 @@ export function BooksPage(): JSX.Element {
         <Title>Books</Title>
         <DailyGoal />
       </Group>
+      {showHighlight && <RandomHighlight onHide={() => setShowHighlight(false)} />}
       <div className={style.Controls}>
         <Flex gap="md">
           <TextInput
@@ -260,6 +269,11 @@ export function BooksPage(): JSX.Element {
             checked={showHiddenBooks}
             onChange={(v) => setShowHiddenBooks(v.target.checked)}
             label="View hidden books"
+          />
+          <Checkbox
+            checked={showHighlight}
+            onChange={(v) => setShowHighlight(v.target.checked)}
+            label="Show a random highlight"
           />
           <Stack gap={6}>
             <Text size="sm" fw={500}>
