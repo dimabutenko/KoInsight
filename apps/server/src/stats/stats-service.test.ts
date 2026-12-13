@@ -240,6 +240,12 @@ describe(StatsService.totalPagesRead, () => {
     expect(StatsService.totalPagesRead(books)).toEqual(100);
   });
 
+  it('counts a finished book in full while it is being read again', () => {
+    const books = [{ status: 'read', current_page: 5, total_pages: 300 }] as BookWithData[];
+
+    expect(StatsService.totalPagesRead(books)).toEqual(300);
+  });
+
   it('returns 0 with no books', () => {
     expect(StatsService.totalPagesRead([])).toEqual(0);
   });

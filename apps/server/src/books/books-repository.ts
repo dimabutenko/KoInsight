@@ -100,10 +100,10 @@ export class BooksRepository {
         const totalReadTime = BooksService.getTotalReadTime(bookDevices);
         const totalReadPages = BooksService.getTotalReadPages(book, stats);
         const uniqueReadPages = BooksService.getUniqueReadPages(book, stats);
-        const currentPage = BooksService.getCurrentPage(book, stats);
-        const maxReadPage = BooksService.getMaxReadPage(book, stats);
+        const currentPage = BooksService.getCurrentPage(totalPages, stats);
+        const maxReadPage = BooksService.getMaxReadPage(totalPages, stats);
         const readPercentage = BooksService.getReadPercentage(totalPages, currentPage);
-        const status = BooksService.getStatus(book, totalPages, maxReadPage);
+        const status = BooksService.getStatus(book, stats);
         const started_reading = BooksService.getStartedReading(stats);
         const read_per_day = BooksService.getReadPerDay(stats);
 

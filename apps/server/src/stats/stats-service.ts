@@ -73,13 +73,15 @@ export class StatsService {
   }
 
   /**
-   * Sum of how far each book has been read, using the same definition as the book list
-   * and the book page. Deliberately not `total_read_pages`, which is KOReader's page-turn
-   * counter: it counts a page again on every re-read, so it disagrees with every
-   * per-book number the dashboard links to.
+   * Sum of how far each book has been read, as the book list shows it. Deliberately not
+   * `total_read_pages`, KOReader's page-turn counter, which counts a page again on every re-read.
+   * A finished book counts in full, so that reading it again does not lower the total.
    */
   static totalPagesRead(books: BookWithData[]) {
-    return books.reduce((acc, book) => acc + book.current_page, 0);
+    return books.reduce(
+      (acc, book) => acc + (book.status === 'read' ? book.total_pages : book.current_page),
+      0
+    );
   }
 
   private static getPagesPerDay(stats: PageStat[], books: Book[]) {

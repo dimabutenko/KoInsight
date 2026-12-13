@@ -50,9 +50,9 @@ export function BookStatus({ book }: BookStatusProps) {
         Reading status
       </Title>
       <Text size="sm" mb="md" maw="80%" lh="xl">
-        By default the status is derived from your reading statistics: a book counts as{' '}
-        <strong>Read</strong> once the furthest page you reached matches the total page count.
-        KOReader does not always record that final page, so you can override the status here.
+        By default the status comes from your reading statistics: a book counts as{' '}
+        <strong>Read</strong> once you have reached its last page on any device. KOReader does not
+        always record that page, so you can set the status here.
       </Text>
       <Stack gap="xs" align="flex-start">
         <SegmentedControl

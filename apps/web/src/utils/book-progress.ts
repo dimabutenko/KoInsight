@@ -5,8 +5,7 @@ export type Range = [number, number];
 
 /**
  * Ranges are half-open — `[(page - 1) * scale, page * scale]` — so that summing their
- * lengths yields the number of pages covered. Mirrors `BooksService.getUniqueReadPages`
- * on the server; keep the two in step.
+ * lengths yields the number of pages covered.
  *
  * Use {@link describeReferencePageRange} to turn one into page numbers for display.
  */
@@ -14,13 +13,11 @@ export function getReferencePageRanges(book: BookWithData, stats: PageStat[]): R
   const ranges: Range[] = [];
 
   stats.forEach((stat) => {
-    if (book.reference_pages) {
-      const startRefPage = (Math.max(stat.page - 1, 0) * book.reference_pages) / stat.total_pages;
-      const endRefPage = (stat.page * book.reference_pages) / stat.total_pages;
-      ranges.push([startRefPage, endRefPage]);
-    } else {
-      ranges.push([Math.max(stat.page - 1, 0), stat.page]);
-    }
+    // Sessions of different devices have different page counts: bring them to the book's.
+    const pages = book.total_pages || stat.total_pages;
+    const startPage = (Math.max(stat.page - 1, 0) * pages) / stat.total_pages;
+    const endPage = (stat.page * pages) / stat.total_pages;
+    ranges.push([startPage, endPage]);
   });
 
   return normalizeRanges(ranges);

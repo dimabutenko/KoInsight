@@ -5,6 +5,7 @@ import { createBook, fakeBook } from '../db/factories/book-factory';
 import { createDevice } from '../db/factories/device-factory';
 import { createPageStat } from '../db/factories/page-stat-factory';
 import { db } from '../knex';
+import { BooksRepository } from './books-repository';
 import { BooksService } from './books-service';
 
 describe(BooksService.withData, () => {
@@ -349,7 +350,7 @@ function aStat(overrides: Partial<PageStat>): PageStat {
 
 describe(BooksService.getCurrentPage, () => {
   it('returns 0 when there are no stats', () => {
-    expect(BooksService.getCurrentPage(aBook(), [])).toEqual(0);
+    expect(BooksService.getCurrentPage(100, [])).toEqual(0);
   });
 
   it('returns the page of the most recent stat, not the highest page', () => {
@@ -360,50 +361,44 @@ describe(BooksService.getCurrentPage, () => {
       aStat({ page: 12, start_time: 300 }),
     ];
 
-    expect(BooksService.getCurrentPage(aBook(), stats)).toEqual(12);
+    expect(BooksService.getCurrentPage(100, stats)).toEqual(12);
   });
 
-  it('breaks ties on start_time with the higher page', () => {
+  it('breaks ties on start_time with the further position', () => {
     const stats = [aStat({ page: 40, start_time: 500 }), aStat({ page: 41, start_time: 500 })];
 
-    expect(BooksService.getCurrentPage(aBook(), stats)).toEqual(41);
+    expect(BooksService.getCurrentPage(100, stats)).toEqual(41);
   });
 
-  it('rescales the page to the reference page count', () => {
-    const book = aBook({ reference_pages: 200 });
-    const stats = [aStat({ page: 25, start_time: 100, total_pages: 100 })];
+  it('scales the latest session of another device to the page count of the book', () => {
+    const stats = [
+      aStat({ device_id: 'phone', page: 300, total_pages: 400, start_time: 100 }),
+      aStat({ device_id: 'reader', page: 160, total_pages: 200, start_time: 200 }),
+    ];
 
-    expect(BooksService.getCurrentPage(book, stats)).toEqual(50);
+    expect(BooksService.getCurrentPage(400, stats)).toEqual(320);
   });
 
-  it('leaves the page untouched when a stat reports no total pages', () => {
-    const book = aBook({ reference_pages: 200 });
-    const stats = [aStat({ page: 25, start_time: 100, total_pages: 0 })];
+  it('ignores a session without a page count', () => {
+    const stats = [aStat({ page: 25, total_pages: 0 })];
 
-    expect(BooksService.getCurrentPage(book, stats)).toEqual(25);
+    expect(BooksService.getCurrentPage(200, stats)).toEqual(0);
   });
 });
 
 describe(BooksService.getMaxReadPage, () => {
   it('returns 0 when there are no stats', () => {
-    expect(BooksService.getMaxReadPage(aBook(), [])).toEqual(0);
+    expect(BooksService.getMaxReadPage(100, [])).toEqual(0);
   });
 
-  it('returns the highest page ever reached, regardless of when', () => {
+  it('returns the furthest position of any device, regardless of when', () => {
     const stats = [
       aStat({ page: 10, start_time: 100 }),
-      aStat({ page: 98, start_time: 200 }),
+      aStat({ page: 196, total_pages: 200, start_time: 200 }),
       aStat({ page: 12, start_time: 300 }),
     ];
 
-    expect(BooksService.getMaxReadPage(aBook(), stats)).toEqual(98);
-  });
-
-  it('rescales pages to the reference page count', () => {
-    const book = aBook({ reference_pages: 50 });
-    const stats = [aStat({ page: 100, start_time: 100, total_pages: 100 })];
-
-    expect(BooksService.getMaxReadPage(book, stats)).toEqual(50);
+    expect(BooksService.getMaxReadPage(100, stats)).toEqual(98);
   });
 });
 
@@ -422,26 +417,68 @@ describe(BooksService.getReadPercentage, () => {
 });
 
 describe(BooksService.getStatus, () => {
-  it('is reading while the last page has not been reached', () => {
-    expect(BooksService.getStatus(aBook(), 272, 250)).toEqual('reading');
+  it('is reading while no device has reached the last page', () => {
+    // Page 190 of a small-font device is past the page count of the other one, not its end.
+    const stats = [aStat({ page: 190, total_pages: 400 }), aStat({ page: 90, total_pages: 100 })];
+
+    expect(BooksService.getStatus(aBook(), stats)).toEqual('reading');
   });
 
-  it('is read once the last page has been reached', () => {
-    expect(BooksService.getStatus(aBook(), 272, 272)).toEqual('read');
+  it('is read once any device has reached its last page', () => {
+    const stats = [aStat({ page: 200, total_pages: 200 }), aStat({ page: 3, total_pages: 400 })];
+
+    expect(BooksService.getStatus(aBook(), stats)).toEqual('read');
   });
 
-  it('allows one page of slack for page count mismatches', () => {
-    expect(BooksService.getStatus(aBook(), 272, 271)).toEqual('read');
+  it('allows one page of slack', () => {
+    expect(BooksService.getStatus(aBook(), [aStat({ page: 271, total_pages: 272 })])).toEqual(
+      'read'
+    );
   });
 
-  it('is reading when the total page count is unknown', () => {
-    expect(BooksService.getStatus(aBook(), 0, 0)).toEqual('reading');
+  it('is reading without stats', () => {
+    expect(BooksService.getStatus(aBook(), [])).toEqual('reading');
   });
 
   it('lets a manual override win over the derived status', () => {
-    expect(BooksService.getStatus(aBook({ status_override: 'read' }), 272, 10)).toEqual('read');
-    expect(BooksService.getStatus(aBook({ status_override: 'reading' }), 272, 272)).toEqual(
+    const finished = [aStat({ page: 100 })];
+
+    expect(BooksService.getStatus(aBook({ status_override: 'read' }), [])).toEqual('read');
+    expect(BooksService.getStatus(aBook({ status_override: 'reading' }), finished)).toEqual(
       'reading'
     );
+  });
+});
+
+describe('a book read on two devices', () => {
+  it('shows the same progress in the list and on the book page', async () => {
+    const reader = await createDevice(db);
+    const phone = await createDevice(db);
+    const book = await createBook(db, { reference_pages: null });
+    const onReader = await createBookDevice(db, book, reader, { pages: 200 });
+    const onPhone = await createBookDevice(db, book, phone, { pages: 400 });
+
+    await createPageStat(db, book, onPhone, phone, {
+      page: 100,
+      total_pages: 400,
+      start_time: 1720000000,
+    });
+    await createPageStat(db, book, onReader, reader, {
+      page: 100,
+      total_pages: 200,
+      start_time: 1720100000,
+    });
+
+    const single = await BooksService.withData(book);
+    const [listed] = await BooksRepository.getAllWithData();
+
+    for (const result of [single, listed]) {
+      expect(result).toMatchObject({
+        total_pages: 400,
+        current_page: 200,
+        read_percentage: 50,
+        status: 'reading',
+      });
+    }
   });
 });
