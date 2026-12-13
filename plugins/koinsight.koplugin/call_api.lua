@@ -64,8 +64,12 @@ return function(method, url, headers, body, filepath, quiet)
   else
     if not quiet then
       logger.err("[KoInsight] callApi: HTTP error", status or code, resp_headers, result)
+      local text = "Server error" .. (result and ": " .. result["error"] or "")
+      if code == 401 then
+        text = "Wrong or missing KoInsight password."
+      end
       UIManager:show(InfoMessage:new({
-        text = _("Server error" .. (result and ": " .. result["error"] or "")),
+        text = _(text),
       }))
     end
 

@@ -1,5 +1,6 @@
 import { Progress } from '@koinsight/common/types/progress';
 import { Request, Response, Router } from 'express';
+import { mayRegister } from '../auth/password-auth';
 import { authenticate } from './kosync-authenticate-middleware';
 import { KosyncRepository } from './kosync-repository';
 import { UserExistsError, UserRepository } from './user-repository';
@@ -27,6 +28,14 @@ router.post('/users/create', async (req: Request, res: Response) => {
     res.status(400).json({ error: 'Username and password are required' });
     return;
   }
+
+  if (!mayRegister(password)) {
+    // 402 is the registration error of the KoSync protocol; KOReader shows `message`.
+    const message = 'Use the KoInsight password as the password of the new account';
+    res.status(402).json({ error: message, message });
+    return;
+  }
+
   try {
     await UserRepository.createUser(username, password);
   } catch (error) {

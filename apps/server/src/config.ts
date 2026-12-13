@@ -1,6 +1,7 @@
 require('dotenv').config();
 
 import path from 'path';
+import { loadPassword } from './auth/load-password';
 
 const BASE_PATH = __dirname;
 const DATA_PATH = process.env.DATA_PATH || path.resolve(BASE_PATH, '../../../', 'data');
@@ -12,6 +13,9 @@ export const appConfig = {
   hostname: process.env.HOSTNAME || '127.0.0.1',
   port: Number(process.env.PORT ?? 3000),
   env: process.env.NODE_ENV,
+
+  // Protects the KOReader endpoints; empty leaves them open.
+  password: loadPassword(),
 
   coversPath: path.resolve(DATA_PATH, 'covers'),
 

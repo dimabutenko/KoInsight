@@ -5,6 +5,8 @@ local JSON = require("json")
 local KoInsightDbReader = require("db_reader")
 local KoInsightAnnotationReader = require("annotation_reader")
 local logger = require("logger")
+local mime = require("mime")
+local KoInsightSettings = require("settings")
 local UIManager = require("ui/uimanager")
 local const = require("./const")
 local Device = require("device")
@@ -19,6 +21,11 @@ function get_headers(body)
     ["Content-Type"] = "application/json",
     ["Content-Length"] = tostring(#body),
   }
+  local password = KoInsightSettings:new():getPassword()
+  if password ~= "" then
+    -- The server ignores the user name
+    headers["Authorization"] = "Basic " .. (mime.b64("koreader:" .. password))
+  end
   return headers
 end
 

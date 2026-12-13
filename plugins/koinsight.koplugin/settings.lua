@@ -17,6 +17,7 @@ KoInsightSettings.__index = KoInsightSettings
 local SETTING_KEY = "koinsight"
 local DEFAULTS = {
   server_url = "",
+  password = "",
   sync_on_suspend = true,
   aggressive_suspend_sync = false,
   suspend_connect_timeout_s = 10, -- clamped to [3, 60]
@@ -72,7 +73,7 @@ function KoInsightSettings:writeData()
       logger.err("[KoInsight] No settings object available for write")
       return false
     end
-    logger.dbg("[KoInsight] Saving settings data:", self.data)
+    logger.dbg("[KoInsight] Saving settings data") -- no values: holds the password
     self.settings:saveSetting(SETTING_KEY, self.data)
     self.settings:flush()
     logger.dbg("[KoInsight] Settings saved and flushed successfully")
@@ -88,7 +89,7 @@ end
 
 function KoInsightSettings:update(patch)
   for k, v in pairs(patch or {}) do
-    logger.dbg("[KoInsight] Updating setting:", k, "=", v)
+    logger.dbg("[KoInsight] Updating setting:", k)
     self.data[k] = v
   end
   return self:writeData()
@@ -101,6 +102,13 @@ end
 function KoInsightSettings:setServerURL(url)
   url = tostring(url or ""):gsub("/*$", "")
   self:update({ server_url = url })
+end
+
+function KoInsightSettings:getPassword()
+  return self.data.password or DEFAULTS.password
+end
+function KoInsightSettings:setPassword(password)
+  self:update({ password = tostring(password or "") })
 end
 
 function KoInsightSettings:getSyncOnSuspendEnabled()
@@ -197,6 +205,11 @@ function KoInsightSettings:editServerSettings()
         description = _("Server URL:"),
         hint = _("http://example.com:port"),
       },
+      {
+        text = self:getPassword(),
+        description = _("Password (empty if the server has none):"),
+        text_type = "password",
+      },
     },
     buttons = {
       {
@@ -236,6 +249,7 @@ function KoInsightSettings:editServerSettings()
             end
 
             self:setServerURL(server_url)
+            self:setPassword(myfields[2])
             UIManager:close(self.settings_dialog)
             UIManager:show(InfoMessage:new({
                 text = _("KoInsight settings saved."),
