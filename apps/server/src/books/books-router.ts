@@ -9,6 +9,8 @@ import { getBookById } from './get-book-by-id-middleware';
 const router = Router();
 
 const READING_STATUSES: ReadingStatus[] = ['reading', 'read'];
+// What KOReader statistics store for a book without authors or series
+const MISSING_VALUE = 'N/A';
 
 router.use('/:bookId/cover', coversRouter);
 router.use('/:bookId/notes', bookNotesRouter);
@@ -83,6 +85,36 @@ router.post('/:bookId/genres', getBookById, async (req: Request, res: Response) 
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: 'Failed to add genre' });
+  }
+});
+
+/**
+ * Corrects a book's title, authors and series
+ */
+router.put('/:bookId/details', getBookById, async (req: Request, res: Response) => {
+  const book = req.book!;
+  const { title, authors, series } = req.body;
+
+  if ([title, authors, series].some((value) => typeof value !== 'string')) {
+    res.status(400).json({ error: 'Missing required fields' });
+    return;
+  }
+
+  if (!title.trim()) {
+    res.status(400).json({ error: 'Title must not be empty' });
+    return;
+  }
+
+  try {
+    await BooksRepository.setDetails(book.id, {
+      title: title.trim(),
+      authors: authors.trim() || MISSING_VALUE,
+      series: series.trim() || MISSING_VALUE,
+    });
+    res.status(200).json({ message: 'Book details updated' });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Failed to update book details' });
   }
 });
 

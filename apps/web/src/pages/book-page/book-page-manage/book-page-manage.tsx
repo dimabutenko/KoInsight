@@ -3,6 +3,7 @@ import { Flex } from '@mantine/core';
 import { JSX } from 'react';
 import { BookUploadCover } from '../components/book-upload-cover';
 import { BookDelete } from './book-delete';
+import { BookDetails } from './book-details';
 import { BookHide } from './book-hide';
 import { BookReferencePages } from './book-reference-pages';
 import { BookStatus } from './book-status';
@@ -14,6 +15,7 @@ type BookPageManageProps = {
 export function BookPageManage({ book }: BookPageManageProps): JSX.Element {
   return (
     <Flex direction="column" align="flex-start" gap="xl">
+      <BookDetails book={book} />
       <BookReferencePages book={book} />
       <BookStatus book={book} />
       <BookUploadCover book={book} />

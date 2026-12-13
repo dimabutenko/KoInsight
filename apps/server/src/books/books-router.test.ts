@@ -2,6 +2,7 @@ import express from 'express';
 import request from 'supertest';
 import { createBook } from '../db/factories/book-factory';
 import { db } from '../knex';
+import { UploadService } from '../upload/upload-service';
 import { booksRouter } from './books-router';
 
 describe('books-router', () => {
@@ -109,6 +110,64 @@ describe('books-router', () => {
       const response = await request(app).post(`/books/${book.id}/genres`).send({});
       expect(response.status).toBe(400);
       expect(response.body).toEqual({ error: 'Missing required fields' });
+    });
+  });
+
+  describe('PUT /books/:bookId/details', () => {
+    it('keeps the edit after a sync of the same book', async () => {
+      const book = await createBook(db, { title: 'scan_0001' });
+
+      const response = await request(app)
+        .put(`/books/${book.id}/details`)
+        .send({ title: ' Dune ', authors: 'Frank Herbert', series: 'Dune #1' });
+      expect(response.status).toBe(200);
+
+      await UploadService.uploadStatisticData(
+        [
+          {
+            id: book.id!,
+            md5: book.md5,
+            title: 'scan_0001',
+            authors: 'N/A',
+            series: 'N/A',
+            language: 'en',
+            notes: 0,
+            highlights: 0,
+            pages: 100,
+            last_open: 1760000000,
+          },
+        ],
+        []
+      );
+
+      expect(await db('book').where({ md5: book.md5 })).toEqual([
+        expect.objectContaining({ title: 'Dune', authors: 'Frank Herbert', series: 'Dune #1' }),
+      ]);
+    });
+
+    it('stores empty authors and series as a sync does', async () => {
+      const book = await createBook(db);
+
+      const response = await request(app)
+        .put(`/books/${book.id}/details`)
+        .send({ title: 'Title', authors: '', series: '  ' });
+      expect(response.status).toBe(200);
+
+      const updated = await db('book').where({ id: book.id }).first();
+      expect(updated).toEqual(expect.objectContaining({ authors: 'N/A', series: 'N/A' }));
+    });
+
+    it.each([
+      [{ title: ' ', authors: '', series: '' }, 'Title must not be empty'],
+      [{ title: 'Title', authors: '' }, 'Missing required fields'],
+    ])('refuses %j', async (body, error) => {
+      const book = await createBook(db, { title: 'Old title' });
+
+      const response = await request(app).put(`/books/${book.id}/details`).send(body);
+
+      expect(response.status).toBe(400);
+      expect(response.body).toEqual({ error });
+      expect((await db('book').where({ id: book.id }).first()).title).toBe('Old title');
     });
   });
 

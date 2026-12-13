@@ -30,6 +30,14 @@ export class BooksRepository {
     return db<Book>('book').where({ id }).update(book);
   }
 
+  /** A sync never overwrites an existing book, so these edits stay. */
+  static async setDetails(
+    id: number,
+    details: Pick<Book, 'title' | 'authors' | 'series'>
+  ): Promise<number> {
+    return db<Book>('book').where({ id }).update(details);
+  }
+
   static async softDelete(id: number, soft_deleted = true): Promise<number> {
     return db<Book>('book').where({ id }).update({ soft_deleted });
   }
