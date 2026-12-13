@@ -1,6 +1,5 @@
 import { BookWithData } from '@koinsight/common/types';
 import { Box, Group, Image, Progress, Text, Tooltip } from '@mantine/core';
-import { useMediaQuery } from '@mantine/hooks';
 import {
   IconBooks,
   IconEyeClosed,
@@ -13,6 +12,7 @@ import { JSX } from 'react';
 import { useNavigate } from 'react-router';
 import { API_URL } from '../../api/api';
 import { BookStatusBadge } from '../../components/book-status-badge/book-status-badge';
+import { useIsMobile } from '../../hooks/use-is-mobile';
 import { getBookPath } from '../../routes';
 
 import style from './books-cards.module.css';
@@ -23,9 +23,9 @@ type BooksCardsProps = {
 
 export function BooksCards({ books }: BooksCardsProps): JSX.Element {
   const navigate = useNavigate();
-  const isSmallScreen = useMediaQuery(`(max-width: 62em)`);
+  const isSmallScreen = useIsMobile();
 
-  const cardWidth = isSmallScreen ? 120 : 200;
+  const cardWidth = isSmallScreen ? 150 : 200;
 
   return (
     <div
@@ -35,6 +35,8 @@ export function BooksCards({ books }: BooksCardsProps): JSX.Element {
       {books.map((book) => (
         <Box
           key={book.id}
+          // On a phone the grid column is wider than the card: keep the progress bar to the cover.
+          w={isSmallScreen ? cardWidth : undefined}
           className={style.Card}
           role="button"
           onClick={() => navigate(getBookPath(book.id))}
@@ -53,7 +55,7 @@ export function BooksCards({ books }: BooksCardsProps): JSX.Element {
             className={book.soft_deleted ? style.BookHidden : undefined}
           />
           <Progress radius={0} h={5} value={book.read_percentage} color="koinsight" />
-          <Box px="lg" className={C(style.CardDetails, { [style.Small]: isSmallScreen })}>
+          <Box px={isSmallScreen ? 0 : 'lg'} className={C(style.CardDetails, { [style.Small]: isSmallScreen })}>
             <Text fz="md" fw={600} style={{ wordBreak: 'break-word', whiteSpace: 'wrap' }}>
               {book.title}
             </Text>

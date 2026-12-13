@@ -1,10 +1,10 @@
 import { BookWithData } from '@koinsight/common/types';
 import { Anchor, Flex, Image, Progress, Stack, Table, Tooltip } from '@mantine/core';
-import { useMediaQuery } from '@mantine/hooks';
 import { IconEyeClosed, IconHighlight } from '@tabler/icons-react';
 import { JSX } from 'react';
 import { NavLink } from 'react-router';
 import { API_URL } from '../../api/api';
+import { useIsMobile } from '../../hooks/use-is-mobile';
 import { getBookPath } from '../../routes';
 import { BookStatusBadge } from '../../components/book-status-badge/book-status-badge';
 import { formatRelativeDate, getDuration, shortDuration } from '../../utils/dates';
@@ -15,7 +15,7 @@ type BooksTableProps = {
 };
 
 export function BooksTable({ books }: BooksTableProps): JSX.Element {
-  const media = useMediaQuery(`(max-width: 62em)`);
+  const media = useIsMobile();
 
   return (
     <Table>
@@ -34,7 +34,7 @@ export function BooksTable({ books }: BooksTableProps): JSX.Element {
       <Table.Tbody>
         {books.map((book) => (
           <Table.Tr key={book.id}>
-            <Table.Td>
+            <Table.Td className={style.TitleCell}>
               <Flex align="center" gap="sm">
                 <Anchor
                   to={getBookPath(book.id)}
@@ -65,14 +65,18 @@ export function BooksTable({ books }: BooksTableProps): JSX.Element {
                     {book.authors ?? 'Unknown author'}
                     {book.series !== 'N/A' ? ` · ${book.series}` : ''}
                   </span>
-                  {book.annotations.length > 0 && (
-                    <Tooltip label={`${book.annotations.length} imported annotations`} withArrow>
-                      <Flex align="center">
-                        <IconHighlight size={13} />
-                        &nbsp;{book.annotations.length}
-                      </Flex>
-                    </Tooltip>
-                  )}
+                  <Flex align="center" gap="xs">
+                    {/* The status column is not shown on a phone. */}
+                    <BookStatusBadge status={book.status} size="sm" hiddenFrom="md" />
+                    {book.annotations.length > 0 && (
+                      <Tooltip label={`${book.annotations.length} imported annotations`} withArrow>
+                        <Flex align="center">
+                          <IconHighlight size={13} />
+                          &nbsp;{book.annotations.length}
+                        </Flex>
+                      </Tooltip>
+                    )}
+                  </Flex>
                 </Stack>
               </Flex>
             </Table.Td>

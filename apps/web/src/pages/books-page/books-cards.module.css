@@ -55,3 +55,19 @@
   filter: grayscale(100%);
   filter: brightness(0.3);
 }
+
+@media (max-width: $mantine-breakpoint-md) {
+  /* There is no hover on a phone: the title is always shown, under the cover. */
+  .Card .CardDetails,
+  .Card:hover .CardDetails {
+    position: static;
+    opacity: 1;
+    overflow-wrap: anywhere;
+    background: none;
+    backdrop-filter: none;
+  }
+
+  .Card svg {
+    flex-shrink: 0;
+  }
+}

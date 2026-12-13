@@ -21,3 +21,10 @@
   left: 2px;
   color: var(--mantine-color-koinsight-light-color);
 }
+
+@media (max-width: $mantine-breakpoint-md) {
+  /* Long words must not widen the table past the screen. */
+  .TitleCell {
+    overflow-wrap: anywhere;
+  }
+}
