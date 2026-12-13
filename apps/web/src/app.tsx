@@ -9,6 +9,7 @@ import {
   MantineProvider,
   Stack,
   Text,
+  Tooltip,
 } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { ModalsProvider } from '@mantine/modals';
@@ -17,6 +18,7 @@ import { IconError404, IconHeart } from '@tabler/icons-react';
 import { JSX } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import style from './app.module.css';
+import { ColorSchemeToggle } from './components/color-scheme-toggle/color-scheme-toggle';
 import { Logo } from './components/logo/logo';
 import { Navbar } from './components/navbar/navbar';
 import { BookPage } from './pages/book-page/book-page';
@@ -44,6 +46,12 @@ const theme = createTheme({
       '#009087',
     ],
   },
+  components: {
+    // Tooltips carry information here (page ranges, hidden books) and are hover-only by default.
+    Tooltip: Tooltip.extend({
+      defaultProps: { events: { hover: true, focus: false, touch: true } },
+    }),
+  },
 });
 
 export function App(): JSX.Element {
@@ -54,11 +62,18 @@ export function App(): JSX.Element {
       <ModalsProvider>
         <Notifications />
         <div className={style.App}>
-          <Group hiddenFrom="md" align="center" gap="sm" mb="lg" ml="md">
-            <Burger size="sm" onClick={() => openDrawer()} />
+          <Group
+            hiddenFrom="md"
+            className={style.MobileHeader}
+            align="center"
+            gap="sm"
+            wrap="nowrap"
+          >
+            <Burger size="sm" onClick={() => openDrawer()} aria-label="Open navigation" />
             <Logo />
+            <ColorSchemeToggle ml="auto" />
           </Group>
-          <Drawer opened={drawerOpened} onClose={closeDrawer}>
+          <Drawer opened={drawerOpened} onClose={closeDrawer} size="80%">
             <Navbar onNavigate={closeDrawer} />
           </Drawer>
           <Box visibleFrom="md">

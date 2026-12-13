@@ -1,23 +1,16 @@
-import {
-  ActionIcon,
-  Box,
-  Flex,
-  useComputedColorScheme,
-  useMantineColorScheme,
-} from '@mantine/core';
+import { Box, Flex } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import {
   IconBooks,
   IconCalendar,
   IconChartBar,
   IconDownload,
-  IconMoon,
   IconReload,
-  IconSun,
 } from '@tabler/icons-react';
 import { JSX, useState } from 'react';
 import { NavLink, useLocation } from 'react-router';
 import { RoutePath } from '../../routes';
+import { ColorSchemeToggle } from '../color-scheme-toggle/color-scheme-toggle';
 import { Logo } from '../logo/logo';
 import { DownloadPluginModal } from './download-plugin';
 import { UploadForm } from './upload-form';
@@ -26,12 +19,6 @@ import style from './navbar.module.css';
 
 export function Navbar({ onNavigate }: { onNavigate?: () => void }): JSX.Element {
   const { pathname } = useLocation();
-  const { setColorScheme } = useMantineColorScheme();
-  const computedColorScheme = useComputedColorScheme();
-  const toggleColorScheme = () => {
-    setColorScheme(computedColorScheme === 'dark' ? 'light' : 'dark');
-  };
-
   const [downloadOpened, { close: closeDownload, open: openDownload }] = useDisclosure(false);
 
   const tabs = [
@@ -84,18 +71,7 @@ export function Navbar({ onNavigate }: { onNavigate?: () => void }): JSX.Element
       <div className={style.Footer}>
         <Flex gap="xs">
           <UploadForm />
-          <ActionIcon
-            onClick={toggleColorScheme}
-            variant="default"
-            size="lg"
-            aria-label="Toggle color scheme"
-          >
-            {computedColorScheme === 'dark' ? (
-              <IconSun stroke={1.5} color="yellow" />
-            ) : (
-              <IconMoon stroke={1.5} color="violet" />
-            )}
-          </ActionIcon>
+          <ColorSchemeToggle />
         </Flex>
       </div>
       <DownloadPluginModal opened={downloadOpened} onClose={closeDownload} />

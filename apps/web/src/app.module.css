@@ -19,15 +19,32 @@
 }
 
 @media (max-width: $mantine-breakpoint-md) {
+  /* The document scrolls, not an inner box, so the browser's URL bar can collapse. */
   .App {
     flex-direction: column;
-    height: 100vh;
+    height: auto;
+    /* Leave room for the credit line below. */
+    min-height: calc(100dvh - 32px);
     max-width: 100vw;
-    padding-block: var(--mantine-spacing-md);
-    margin: 0 auto;
+    margin: 0;
+    padding-block: 0;
+    border-radius: 0;
+    box-shadow: none;
   }
 
   .Main {
-    padding: 0 var(--mantine-spacing-lg);
+    min-width: 0;
+    padding: 0 var(--mantine-spacing-md) var(--mantine-spacing-md);
+    overflow: visible;
+  }
+
+  .MobileHeader {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    margin-bottom: var(--mantine-spacing-md);
+    padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+    background-color: light-dark(#fff, var(--mantine-color-dark-8));
+    border-bottom: 1px solid light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
   }
 }
