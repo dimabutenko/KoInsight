@@ -1,9 +1,11 @@
+import { KoReaderBook } from '@koinsight/common/types';
 import express from 'express';
 import request from 'supertest';
 import { BooksRepository } from '../books/books-repository';
 import { booksRouter } from '../books/books-router';
 import { createBook } from '../db/factories/book-factory';
 import { db } from '../knex';
+import { UploadService } from '../upload/upload-service';
 import { BookNotesRepository } from './book-notes-repository';
 
 describe('book-notes-router', () => {
@@ -70,6 +72,28 @@ describe('book-notes-router', () => {
   it('returns 404 for an unknown book', async () => {
     const response = await request(app).get('/books/9999/notes');
     expect(response.status).toBe(404);
+  });
+
+  it('keeps notes when the book is synced again', async () => {
+    const book = await createBook(db);
+    await BookNotesRepository.insert(book.md5, 'mine');
+
+    await UploadService.uploadStatisticData(
+      [
+        {
+          id: 1,
+          md5: book.md5,
+          title: book.title,
+          authors: book.authors,
+          series: book.series,
+          language: book.language,
+        } as KoReaderBook,
+      ],
+      []
+    );
+
+    const notes = await BookNotesRepository.getByBookMd5(book.md5);
+    expect(notes.map((n) => n.text)).toEqual(['mine']);
   });
 
   it('removes notes when the book is deleted', async () => {

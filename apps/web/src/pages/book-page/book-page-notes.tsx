@@ -1,5 +1,6 @@
 import { Book, BookNote } from '@koinsight/common/types';
 import { ActionIcon, Button, Group, Paper, Stack, Text, Textarea, Tooltip } from '@mantine/core';
+import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
 import { IconPencil, IconTrash } from '@tabler/icons-react';
 import { format } from 'date-fns';
@@ -42,7 +43,7 @@ export function BookPageNotes({ book }: BookPageNotesProps): JSX.Element {
           value={draft}
           onChange={(e) => setDraft(e.currentTarget.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && draft.trim()) onAdd();
+            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && draft.trim() && !saving) onAdd();
           }}
         />
         <Group justify="flex-end">
@@ -90,9 +91,17 @@ function BookNoteCard({ bookId, note, onChange }: BookNoteCardProps): JSX.Elemen
     }
   };
 
-  const onDelete = async () => {
-    if (!window.confirm('Delete this note?')) return;
+  const openDeleteConfirm = () =>
+    modals.openConfirmModal({
+      title: 'Delete note?',
+      centered: true,
+      children: <Text size="sm">This cannot be undone.</Text>,
+      labels: { confirm: 'Delete', cancel: 'Cancel' },
+      confirmProps: { color: 'red' },
+      onConfirm: onDelete,
+    });
 
+  const onDelete = async () => {
     try {
       await deleteBookNote(bookId, note.id);
       onChange();
@@ -118,12 +127,22 @@ function BookNoteCard({ bookId, note, onChange }: BookNoteCardProps): JSX.Elemen
           {!editing && (
             <Group gap={4}>
               <Tooltip label="Edit">
-                <ActionIcon variant="subtle" color="gray" onClick={() => setEditing(true)}>
+                <ActionIcon
+                  variant="subtle"
+                  color="gray"
+                  aria-label="Edit note"
+                  onClick={() => setEditing(true)}
+                >
                   <IconPencil size={16} />
                 </ActionIcon>
               </Tooltip>
               <Tooltip label="Delete">
-                <ActionIcon variant="subtle" color="red" onClick={onDelete}>
+                <ActionIcon
+                  variant="subtle"
+                  color="red"
+                  aria-label="Delete note"
+                  onClick={openDeleteConfirm}
+                >
                   <IconTrash size={16} />
                 </ActionIcon>
               </Tooltip>
@@ -156,7 +175,7 @@ function BookNoteCard({ bookId, note, onChange }: BookNoteCardProps): JSX.Elemen
             </Group>
           </>
         ) : (
-          <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
+          <Text size="sm" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
             {note.text}
           </Text>
         )}
