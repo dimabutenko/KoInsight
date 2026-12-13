@@ -16,6 +16,7 @@ beforeEach(async () => {
     'device',
     'genre',
     'page_stat',
+    'reading_goal',
     'user',
   ];
 

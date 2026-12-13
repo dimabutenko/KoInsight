@@ -5,6 +5,7 @@ import { requirePluginPassword } from './auth/password-auth';
 import { booksRouter } from './books/books-router';
 import { appConfig } from './config';
 import { devicesRouter } from './devices/devices-router';
+import { goalRouter } from './goal/goal-router';
 import { kopluginRouter } from './koplugin/koplugin-router';
 import { kosyncRouter, progressListRouter } from './kosync/kosync-router';
 import { openLibraryRouter } from './open-library/open-library-router';
@@ -37,6 +38,7 @@ function addWebUi(app: express.Express, prefixHeader?: string) {
   app.use('/api/devices', devicesRouter);
   app.use('/api/books', booksRouter);
   app.use('/api/stats', statsRouter);
+  app.use('/api/goal', goalRouter);
   app.use('/api/upload', uploadRouter);
   app.use('/api/open-library', openLibraryRouter);
   app.use('/api/ai', openAiRouter);

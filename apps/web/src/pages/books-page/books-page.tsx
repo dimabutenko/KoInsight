@@ -28,6 +28,7 @@ import {
 import { JSX, useState } from 'react';
 import { API_URL } from '../../api/api';
 import { useBooks } from '../../api/books';
+import { DailyGoal } from '../../components/daily-goal/daily-goal';
 import { EmptyState } from '../../components/empty-state/empty-state';
 import { BooksCards } from './books-cards';
 import { BooksTable } from './books-table';
@@ -138,7 +139,10 @@ export function BooksPage(): JSX.Element {
 
   return (
     <>
-      <Title mb="xl">Books</Title>
+      <Group justify="space-between" mb="xl">
+        <Title>Books</Title>
+        <DailyGoal />
+      </Group>
       <div className={style.Controls}>
         <Flex gap="md">
           <TextInput

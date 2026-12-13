@@ -29,12 +29,17 @@ describe('two listeners', () => {
   });
 
   describe('public listener', () => {
-    it.each(['/', '/index.html', '/books', '/api/books', '/api/stats', '/syncs/progress'])(
-      'does not serve %s',
-      async (url) => {
-        expect((await request(createPublicApp()).get(url)).status).toBe(404);
-      }
-    );
+    it.each([
+      '/',
+      '/index.html',
+      '/books',
+      '/api/books',
+      '/api/stats',
+      '/api/goal',
+      '/syncs/progress',
+    ])('does not serve %s', async (url) => {
+      expect((await request(createPublicApp()).get(url)).status).toBe(404);
+    });
 
     it('does not accept uploads', async () => {
       expect((await request(createPublicApp()).post('/api/upload')).status).toBe(404);
