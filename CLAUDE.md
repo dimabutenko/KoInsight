@@ -9,6 +9,7 @@ Task specs, architecture and handoff live outside this repo, in
 
 ## Commands
 The PC's default Node is too new for `better-sqlite3`: run npm through Node 22.
+Run tests from an upper-case drive path (`E:\...`): from `e:\...` some files report "No test suite found".
 
 - Install: `npx -y -p node@22 -p npm@10 npm ci`
 - Test: `npx -y -p node@22 -p npm@10 npm test --workspace=server`
